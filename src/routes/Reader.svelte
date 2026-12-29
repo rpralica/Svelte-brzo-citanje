@@ -657,15 +657,23 @@
 	}
  
 	function scrollPaceIntoViewIfNeeded() {
-		if (typeof document === 'undefined') return;
-		const el = document.querySelector('.pace-mark');
-		if (!el) return;
-		const rect = el.getBoundingClientRect();
-		const viewH = window.innerHeight || document.documentElement.clientHeight;
-		if (rect.top < 0 || rect.bottom > viewH) {
-			el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-		}
+	if (typeof document === 'undefined') return;
+	const el = document.querySelector('.pace-mark');
+	if (!el) return;
+
+	const rect = el.getBoundingClientRect();
+	const viewH = window.innerHeight || document.documentElement.clientHeight;
+
+	const topMargin = 80; // gdje na ekranu završi red koji se čita (px od vrha)
+	const bottomMargin = 60; // zona pri dnu, iznad progres trake, u kojoj se okida skrol
+
+	if (rect.bottom > viewH - bottomMargin || rect.top < 0) {
+		window.scrollTo({
+			top: window.scrollY + rect.top - topMargin,
+			behavior: 'smooth'
+		});
 	}
+}
  
 	$effect(() => {
 		paceIndex;
