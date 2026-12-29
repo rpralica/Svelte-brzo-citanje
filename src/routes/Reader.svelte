@@ -1338,28 +1338,35 @@
 				{#if !paceActive}
 					<div class="d-flex justify-content-center align-items-center gap-2 flex-wrap">
 						<div class="input-group input-group-sm" style="width: auto;">
-							<span class="input-group-text">WPM</span>
-							<input
-								type="number"
-								min="50"
-								step="10"
-								class="form-control"
-								style="width: 70px;"
-								bind:value={paceWpm.value}
-							/>
+						<!-- WPM -->
+						<span class="input-group-text"><strong>WPM</strong></span>
+							<div class="btn-group btn-group-sm" role="group">
+						<button class="btn btn-outline-success" type="button" onclick={() => (paceWpm.value = Math.max(50, paceWpm.value - 10))}
+							>A-</button
+						>
+						<span class="btn btn-light disabled px-2">{paceWpm.value}</span>
+						<button class="btn btn-outline-success" type="button" onclick={() => (paceWpm.value = Math.min(2000, paceWpm.value + 10))}
+							>A+</button
+						>
+						<button class="btn btn-outline-success" type="button" onclick={paceWpm.value=300}>Reset</button>
+					</div>
 						</div>
 						<div class="input-group input-group-sm" style="width: auto;">
-							<span class="input-group-text">Chunks</span>
-							<!-- <label class="fw-bold m-1" for="">{podesavanja.paceChunkSize}</label> -->
-							<input
-								type="number"
-								min="1"
-								step="1"
-								class="form-control"
-								style="width: 70px;"
-								onchange={(e) => setPaceChunkSize(Number(e.target.value))}
-								value={podesavanja.paceChunkSize}
-							/>
+
+							<!-- Chunks -->
+							<span class="input-group-text"><strong>Chunks</strong></span>
+							
+							<div class="btn-group btn-group-sm" role="group">
+						<button class="btn btn-outline-dark" type="button" onclick={() => (podesavanja.paceChunkSize = Math.max(1, podesavanja.paceChunkSize - 1))}
+							>A-</button
+						>
+						<span class="btn btn-light disabled px-2">{podesavanja.paceChunkSize}</span>
+						<button class="btn btn-outline-dark" type="button" onclick={() => (podesavanja.paceChunkSize = Math.min(20, podesavanja.paceChunkSize + 1))}
+							>A+</button
+						>
+						<button class="btn btn-outline-dark" type="button" onclick={podesavanja.paceChunkSize=2}>Reset</button>
+					</div>
+
 						</div>
  
 						<!-- BOLD SWITCH -->
