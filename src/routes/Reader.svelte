@@ -1658,8 +1658,8 @@
 		gap: 8px;
 	}
 	.side-zone {
-		flex: 0 0 44px;
-		min-height: 60vh;
+		flex: 0 0 64px;
+		min-height: 65vh;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -1690,14 +1690,14 @@
 		opacity: 0.45;
 		pointer-events: none;
 	}
-	@media (max-width: 768px) {
-		.side-zone {
-			flex: 0 0 26px;
-		}
-		.side-hint {
-			font-size: 1.4rem;
-		}
+	@media (max-width: 992px) {
+	.side-zone {
+		flex: 0 0 48px;
 	}
+	.side-hint {
+		font-size: 1.6rem;
+	}
+}
 	.reader-content-wrap {
 		position: relative;
 	}
