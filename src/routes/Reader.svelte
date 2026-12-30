@@ -5,7 +5,7 @@
 	import { podesavanja, setPaceChunkSize } from '$lib/functionsHelper/settings.svelte.js';
 	import { localStore } from '$lib/functionsHelper/myFunctions.svelte';
 	//Podešavanje
- 
+
 	let marginClipEnabled = $state(false);
 	// let paceAutoNext = $state(true);
 	let paceAutoNextTimeoutId = null;
@@ -22,12 +22,12 @@
 			console.error('Greška pri čuvanju u localStorage:', e);
 		}
 	}
- 
+
 	function toggleBold() {
 		podesavanja.bold = !podesavanja.bold;
 		// sacuvaj(); // Ako automatski snimaš u store-u
 	}
- 
+
 	function loadSetting(key) {
 		if (typeof localStorage === 'undefined') return undefined;
 		try {
@@ -37,7 +37,7 @@
 			return undefined;
 		}
 	}
- 
+
 	onMount(() => {
 		// Slušalica za automatsko čuvanje pozicije pri izlasku iz taba / pretraživača
 		const handleVisibilityChange = () => {
@@ -45,7 +45,7 @@
 				savePositionQuietly();
 			}
 		};
- 
+
 		// Esc = pauza/nastavi, strelice lijevo/desno = prethodna/sljedeća stranica
 		function handleGlobalKeydown(e) {
 			if (e.key === 'Escape') {
@@ -56,7 +56,7 @@
 				}
 				return;
 			}
- 
+
 			if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
 				// ne diraj strelice dok kucaš u polju (pretraga, idi na str., WPM, textarea...)
 				const tag = e.target.tagName;
@@ -71,26 +71,26 @@
 				// ne radi dok je otvoren SweetAlert prozor
 				if (document.querySelector('.swal2-container')) return;
 				if (!currentFileName) return;
- 
+
 				e.preventDefault();
 				if (e.key === 'ArrowRight') pdfNext();
 				else pdfPrev();
 			}
 		}
- 
+
 		window.addEventListener('visibilitychange', handleVisibilityChange);
 		window.addEventListener('beforeunload', savePositionQuietly);
 		window.addEventListener('keydown', handleGlobalKeydown);
- 
+
 		return () => {
 			window.removeEventListener('visibilitychange', handleVisibilityChange);
 			window.removeEventListener('beforeunload', savePositionQuietly);
 			window.removeEventListener('keydown', handleGlobalKeydown);
 		};
 	});
- 
+
 	// --- Font / zoom ---
- 
+
 	let raceAverageWpm = $derived.by(() => {
 		if (raceStats.length === 0) return 0;
 		const totalWords = raceStats.reduce((s, x) => s + x.words, 0);
@@ -98,52 +98,52 @@
 		const totalMinutes = totalSeconds / 60;
 		return totalMinutes > 0 ? Math.floor(totalWords / totalMinutes) : 0;
 	});
- 
+
 	// --- Vodilice (margine) ---
 	let marginLinesEnabled = $state(false);
- 
+
 	function toggleMarginClip() {
 		marginClipEnabled = !marginClipEnabled;
 		saveSetting('margin_clip_enabled', marginClipEnabled);
 	}
- 
+
 	function toggleMarginLines() {
 		marginLinesEnabled = !marginLinesEnabled;
 		saveSetting('margin_lines_enabled', marginLinesEnabled);
 	}
- 
+
 	// --- Tekst / rijeci (trenutna stranica) ---
 	let words = $state([]);
- 
+
 	function splitToWords(text) {
 		const trimmed = text.trim();
 		if (trimmed.length === 0) return [];
 		return trimmed.split(/\s+/);
 	}
- 
+
 	// --- Fajl info ---
 	let currentFileName = $state('');
 	let pdfDoc = null;
 	let currentPage = $state(1);
 	let totalPages = $state(1);
 	let progressPercent = $derived(totalPages > 0 ? Math.round((currentPage / totalPages) * 100) : 0);
- 
+
 	// --- Ukupan broj rijeci u cijelom dokumentu ---
 	let totalWordsInDoc = $state(0);
- 
+
 	// --- Markeri i pozicija ---
 	let posIndex = $state(null);
 	let startIndex = $state(null);
 	let endIndex = $state(null);
- 
+
 	let markerWordCount = $derived(
 		startIndex !== null && endIndex !== null ? Math.abs(endIndex - startIndex) + 1 : 0
 	);
- 
+
 	function wordClick(idx) {
 		posIndex = idx;
 	}
- 
+
 	function setMarkerStart() {
 		if (posIndex === null) {
 			Swal.fire('Info', 'Prvo klikni na rijec da postavis pocetnu tacku.', 'info');
@@ -151,7 +151,7 @@
 		}
 		startIndex = posIndex;
 	}
- 
+
 	function setMarkerEnd() {
 		if (posIndex === null) {
 			Swal.fire('Info', 'Prvo klikni na rijec da postavis krajnju tacku.', 'info');
@@ -163,23 +163,23 @@
 		}
 		endIndex = posIndex;
 	}
- 
+
 	function clearMarkers() {
 		startIndex = null;
 		endIndex = null;
 	}
- 
+
 	// --- Pozicija po fajlu (localStorage, jedan JSON objekat) ---
 	function sanitizeKey(name) {
 		return name.replace(/[.#$[\]]/g, '_');
 	}
- 
+
 	function getSavedPositions() {
 		return loadSetting('pdf_stranice') || {};
 	}
- 
+
 	let previousPositionLabel = $state('');
- 
+
 	// Tiho čuvanje pozicije u pozadini (za auto-save pri izlasku)
 	function savePositionQuietly() {
 		if (!currentFileName) return;
@@ -188,22 +188,22 @@
 		positions[safeKey] = currentPage;
 		saveSetting('pdf_stranice', positions);
 	}
- 
+
 	async function savePosition() {
 		if (!currentFileName) {
 			Swal.fire('Greška', 'Prvo učitaj fajl.', 'warning');
 			return;
 		}
- 
+
 		const safeKey = sanitizeKey(currentFileName);
 		const positions = getSavedPositions();
 		const existing = positions[safeKey] !== undefined ? positions[safeKey] : null;
- 
+
 		const existingText =
 			existing === null
 				? 'Nema prethodno sačuvane pozicije.'
 				: 'Prethodno sačuvana stranica: ' + existing;
- 
+
 		const result = await Swal.fire({
 			title: 'Sačuvati poziciju?',
 			text: existingText + ' Da li sigurno želiš sačuvati novu poziciju?',
@@ -212,15 +212,15 @@
 			confirmButtonText: 'Da, sačuvaj',
 			cancelButtonText: 'Otkaži'
 		});
- 
+
 		if (result.isConfirmed) {
 			if (existing !== null) {
 				previousPositionLabel = 'Prethodna pozicija: stranica ' + existing;
 			}
- 
+
 			positions[safeKey] = currentPage;
 			saveSetting('pdf_stranice', positions);
- 
+
 			Swal.fire({
 				title: 'Sačuvano!',
 				icon: 'success',
@@ -229,25 +229,25 @@
 			});
 		}
 	}
- 
+
 	async function goToSavedPosition() {
 		if (!currentFileName) {
 			Swal.fire('Greška', 'Prvo učitaj fajl.', 'warning');
 			return;
 		}
- 
+
 		const safeKey = sanitizeKey(currentFileName);
 		const positions = getSavedPositions();
- 
+
 		if (positions[safeKey] === undefined) {
 			Swal.fire('Info', 'Nema sačuvane pozicije za ovaj fajl.', 'info');
 			return;
 		}
- 
+
 		await renderPdfPage(parseInt(positions[safeKey], 10));
 		infoMessage = '';
 	}
- 
+
 	// --- Reset stanja pri učitavanju novog fajla (zajedničko za PDF, EPUB i TXT) ---
 	function resetDocumentState() {
 		currentPage = 1;
@@ -267,11 +267,11 @@
 		stopPacer();
 		isPaused = false;
 	}
- 
+
 	// --- Učitavanje .pdf ---
 	// --- Učitavanje .pdf sa robusnom greškom ---
 	let pdfjsLib = null;
- 
+
 	async function ensurePdfJs() {
 		if (pdfjsLib) return pdfjsLib;
 		pdfjsLib = await import('pdfjs-dist/build/pdf.mjs');
@@ -281,11 +281,11 @@
 		).toString();
 		return pdfjsLib;
 	}
- 
+
 	let pagesWordsCache = [];
 	let searchReady = $state(false);
 	let preparingSearch = $state(false);
- 
+
 	async function loadPdfFile(file) {
 		try {
 			const lib = await ensurePdfJs();
@@ -294,18 +294,18 @@
 			totalPages = pdfDoc.numPages;
 			currentFileName = file.name;
 			resetDocumentState();
- 
+
 			let targetPage = 1;
 			const safeKey = sanitizeKey(currentFileName);
 			const positions = getSavedPositions();
 			if (positions[safeKey] !== undefined) {
 				targetPage = parseInt(positions[safeKey], 10);
 			}
- 
+
 			await renderPdfPage(targetPage);
- 
+
 			loadPdfToc(); // sadržaj (bookmarki) u pozadini, bez await
- 
+
 			preparingSearch = true;
 			extractAllPages()
 				.then(() => {
@@ -327,11 +327,11 @@
 			closePdf();
 		}
 	}
- 
+
 	// --- Učitavanje .epub i .txt ---
 	// Oba formata se sijeku na stranice od po 300 riječi. PDF ostaje onako kako idu njegove stranice.
 	const WORDS_PER_PAGE = 300;
- 
+
 	// Tekst -> niz stranica, gdje je svaka stranica niz riječi
 	function splitIntoPages(text) {
 		const allWords = splitToWords(text);
@@ -341,34 +341,34 @@
 		}
 		return pages;
 	}
- 
+
 	async function loadTxt(file) {
 		return splitIntoPages(await file.text());
 	}
- 
+
 	// EPUB je ZIP sa XHTML fajlovima. Svako poglavlje se siječe posebno,
 	// pa stranica nikad ne prelazi granicu poglavlja.
 	// Vraća { pages, toc }.
 	async function loadEpub(file) {
 		const zip = await JSZip.loadAsync(file);
 		const parser = new DOMParser();
- 
+
 		async function readDoc(path, type) {
 			const entry = zip.file(path);
 			if (!entry) return null;
 			return parser.parseFromString(await entry.async('string'), type);
 		}
- 
+
 		const dirOf = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '');
 		// riješi relativne putanje, %20 itd. (fragment #... otpada sam)
 		const resolvePath = (href, baseDir) =>
 			decodeURIComponent(new URL(href, 'http://x/' + baseDir).pathname.slice(1));
- 
+
 		// 1. container.xml kaže gdje je .opf fajl
 		const container = await readDoc('META-INF/container.xml', 'application/xml');
 		const opfPath = container.querySelector('rootfile').getAttribute('full-path');
 		const opfDir = dirOf(opfPath);
- 
+
 		// 2. .opf: manifest (id -> href), spine (redoslijed), te lokacija sadržaja
 		const opf = await readDoc(opfPath, 'application/xml');
 		const manifest = {};
@@ -380,30 +380,30 @@
 		});
 		const ncxId = opf.querySelector('spine')?.getAttribute('toc');
 		const ncxHref = ncxId ? manifest[ncxId] : null;
- 
+
 		const hrefs = [...opf.querySelectorAll('spine > itemref')]
 			.map((ref) => manifest[ref.getAttribute('idref')])
 			.filter(Boolean);
- 
+
 		// 3. za svako poglavlje izvuci tekst, isijeci ga na stranice i zapamti gdje počinje
 		const pages = [];
 		const chapterStart = {}; // putanja fajla -> indeks prve stranice
 		const fallbackToc = [];
- 
+
 		for (const href of hrefs) {
 			const path = resolvePath(href, opfDir);
 			const doc = await readDoc(path, 'text/html');
 			if (!doc || !doc.body) continue;
- 
+
 			doc.querySelectorAll('script, style').forEach((el) => el.remove());
 			// razmak poslije blok elemenata, da se riječi iz različitih paragrafa ne slijepe
 			doc.querySelectorAll('p, div, br, h1, h2, h3, h4, h5, h6, li, tr').forEach((el) => {
 				el.insertAdjacentText('afterend', ' ');
 			});
- 
+
 			const chapterPages = splitIntoPages(doc.body.textContent);
 			if (chapterPages.length === 0) continue;
- 
+
 			const startPage = pages.length;
 			chapterStart[path] = startPage;
 			const heading = doc.querySelector('h1, h2, h3')?.textContent.replace(/\s+/g, ' ').trim();
@@ -414,7 +414,7 @@
 			});
 			pages.push(...chapterPages);
 		}
- 
+
 		// 4. sadržaj: EPUB3 nav, pa stari NCX, pa naslovi poglavlja kao rezerva
 		let tocEntries = [];
 		try {
@@ -424,7 +424,7 @@
 				const navDir = dirOf(navPath);
 				const navs = [...navDoc.querySelectorAll('nav')];
 				const navEl = navs.find((n) => n.getAttribute('epub:type') === 'toc') || navs[0];
- 
+
 				navEl?.querySelectorAll('a[href]').forEach((a) => {
 					const target = resolvePath(a.getAttribute('href'), navDir);
 					if (chapterStart[target] === undefined) return;
@@ -442,7 +442,7 @@
 				const ncxPath = resolvePath(ncxHref, opfDir);
 				const ncx = await readDoc(ncxPath, 'application/xml');
 				const ncxDir = dirOf(ncxPath);
- 
+
 				ncx.querySelectorAll('navPoint').forEach((np) => {
 					const label = np.querySelector('navLabel > text')?.textContent;
 					const src = np.querySelector('content')?.getAttribute('src');
@@ -463,11 +463,11 @@
 		} catch (e) {
 			console.error('Greška pri čitanju sadržaja EPUB-a:', e);
 		}
- 
+
 		if (tocEntries.length === 0) tocEntries = fallbackToc;
 		return { pages, toc: tocEntries };
 	}
- 
+
 	async function loadTextFile(file) {
 		try {
 			const ext = file.name.split('.').pop().toLowerCase();
@@ -478,29 +478,29 @@
 			} else {
 				pages = await loadTxt(file);
 			}
- 
+
 			if (pages.length === 0) {
 				Swal.fire('Greška', 'U fajlu nije pronađen nikakav tekst.', 'error');
 				return;
 			}
- 
+
 			pdfDoc = null; // nema PDF dokumenta, sve stranice su već spremne u kešu
 			totalPages = pages.length;
 			currentFileName = file.name;
 			resetDocumentState();
- 
+
 			pagesWordsCache = pages;
 			toc = tocEntries; // poslije resetDocumentState(), koji ga briše
 			searchReady = true; // pretraga radi odmah, nema pozadinske ekstrakcije
 			totalWordsInDoc = pages.reduce((sum, p) => sum + p.length, 0);
- 
+
 			let targetPage = 1;
 			const safeKey = sanitizeKey(currentFileName);
 			const positions = getSavedPositions();
 			if (positions[safeKey] !== undefined) {
 				targetPage = parseInt(positions[safeKey], 10);
 			}
- 
+
 			await renderPdfPage(targetPage);
 		} catch (e) {
 			console.error('Greška pri učitavanju fajla:', e);
@@ -511,7 +511,7 @@
 			);
 		}
 	}
- 
+
 	async function extractAllPages() {
 		try {
 			for (let p = 1; p <= totalPages; p++) {
@@ -526,14 +526,14 @@
 			console.error('Greška pri ekstrakciji stranica u pozadini:', e);
 		}
 	}
- 
+
 	async function renderPdfPage(pageNum) {
 		try {
 			if (!currentFileName) return;
 			if (pageNum < 1) pageNum = 1;
 			if (pageNum > totalPages) pageNum = totalPages;
 			currentPage = pageNum;
- 
+
 			if (pagesWordsCache[pageNum - 1]) {
 				words = pagesWordsCache[pageNum - 1];
 			} else {
@@ -547,7 +547,7 @@
 			posIndex = null;
 			startIndex = null;
 			endIndex = null;
- 
+
 			// Auto-save pozicije pri svakom okretanju stranice
 			savePositionQuietly();
 		} catch (e) {
@@ -559,7 +559,7 @@
 	let raceActive = $state(false);
 	let raceStats = $state([]);
 	let raceLastTime = 0;
- 
+
 	function startRace() {
 		if (!currentFileName) {
 			Swal.fire('Info', 'Prvo učitaj fajl.', 'info');
@@ -570,11 +570,11 @@
 		raceCheckpoints = [];
 		raceLastTime = Date.now();
 		isPaused = false;
- 
+
 		// Automatski skroluj na vrh teksta da ne moraš ručno da tražiš početak
 		document.getElementById('reader-content-wrap')?.scrollIntoView({ behavior: 'smooth' });
 	}
- 
+
 	function stopRace() {
 		if (raceActive && totalPages === 1 && raceStats.length === 0) {
 			recordPageIfRacing();
@@ -586,20 +586,20 @@
 			return;
 		}
 	}
- 
+
 	let raceCheckpoints = $state([]);
 	const CHECKPOINT_THRESHOLDS = [
 		{ atMinutes: 1, seconds: 60 },
 		{ atMinutes: 5, seconds: 300 },
 		{ atMinutes: 10, seconds: 600 }
 	];
- 
+
 	let raceCheckpointAverage = $derived.by(() => {
 		if (raceCheckpoints.length === 0) return 0;
 		const sum = raceCheckpoints.reduce((s, c) => s + c.wpm, 0);
 		return Math.round(sum / raceCheckpoints.length);
 	});
- 
+
 	function recordPageIfRacing() {
 		if (!raceActive) return;
 		const now = Date.now();
@@ -609,7 +609,7 @@
 		const wpm = minutes > 0 ? Math.round(wordsOnPage / minutes) : 0;
 		raceStats = [...raceStats, { page: currentPage, words: wordsOnPage, seconds, wpm }];
 		raceLastTime = now;
- 
+
 		const cumWords = raceStats.reduce((s, x) => s + x.words, 0);
 		const cumSeconds = raceStats.reduce((s, x) => s + x.seconds, 0);
 		for (const t of CHECKPOINT_THRESHOLDS) {
@@ -623,65 +623,65 @@
 			}
 		}
 	}
- 
+
 	// --- Pacer ---
- 
+
 	let paceActive = $state(false);
 	let paceIndex = $state(0);
 	let paceIntervalId = null;
- 
+
 	function paceChunk() {
 		return Math.max(1, Number(podesavanja.paceChunkSize) || 1);
 	}
- 
+
 	function paceIntervalMs() {
 		const wpm = Math.max(50, Number(paceWpm.value) || 300);
 		return (60000 / wpm) * paceChunk();
 	}
- 
+
 	function paceTotalChunks() {
 		return Math.ceil(words.length / paceChunk());
 	}
- 
+
 	function paceChunkRange(idx) {
 		const chunk = paceChunk();
 		const start = idx * chunk;
 		const end = Math.min(words.length, start + chunk);
 		return [start, end];
 	}
- 
+
 	function isInPaceChunk(i) {
 		if (!paceActive) return false;
 		const [s, e] = paceChunkRange(paceIndex);
 		return i >= s && i < e;
 	}
- 
-	function scrollPaceIntoViewIfNeeded(force = false) {
+
+	function scrollPaceIntoViewIfNeeded() {
 		if (typeof document === 'undefined') return;
-		const el = document.querySelector('.pace-mark') || document.querySelector('.pos-mark');
+		const el = document.querySelector('.pace-mark');
 		if (!el) return;
 
 		const rect = el.getBoundingClientRect();
 		const viewH = window.innerHeight || document.documentElement.clientHeight;
 
-		const topMargin = 80;
-		const bottomMargin = 60;
+		const topMargin = 80; // gdje na ekranu završi red koji se čita (px od vrha)
+		const bottomMargin = 60; // zona pri dnu, iznad progres trake, u kojoj se okida skrol
 
-		if (force || rect.bottom > viewH - bottomMargin || rect.top < 0) {
+		if (rect.bottom > viewH - bottomMargin || rect.top < 0) {
 			window.scrollTo({
 				top: window.scrollY + rect.top - topMargin,
 				behavior: 'smooth'
 			});
 		}
 	}
- 
+
 	$effect(() => {
 		paceIndex;
 		if (paceActive) {
 			scrollPaceIntoViewIfNeeded();
 		}
 	});
- 
+
 	function paceTick() {
 		paceIndex = paceIndex + 1;
 		if (paceIndex >= paceTotalChunks()) {
@@ -700,7 +700,7 @@
 			}
 		}
 	}
- 
+
 	function startPaceIntervalInternal() {
 		if (paceIntervalId !== null) {
 			clearInterval(paceIntervalId);
@@ -708,33 +708,33 @@
 		}
 		paceIntervalId = setInterval(paceTick, paceIntervalMs());
 	}
- 
+
 	function startPacer() {
 		if (!currentFileName) {
 			Swal.fire('Info', 'Prvo učitaj fajl.', 'info');
 			return;
 		}
- 
+
 		// Čuvanje WPM-a (ako koristiš ovu funkciju negdje)
 		if (typeof saveSetting === 'function') {
 			saveSetting('pace_wpm', paceWpm.value);
 		}
- 
+
 		// Pacer PALI I RACE u isto vrijeme, po našem dogovoru!
 		paceActive = true;
 		raceActive = true;
 		raceStats = [];
 		raceCheckpoints = [];
 		raceLastTime = Date.now();
- 
+
 		paceIndex = 0;
 		isPaused = false;
 		startPaceIntervalInternal();
- 
+
 		// Automatski skroluj na vrh teksta i za pacer
 		document.getElementById('reader-content-wrap')?.scrollIntoView({ behavior: 'smooth' });
 	}
- 
+
 	function stopPacer() {
 		if (paceIntervalId !== null) {
 			clearInterval(paceIntervalId);
@@ -746,16 +746,16 @@
 		}
 		paceActive = false;
 		paceIndex = 0;
- 
+
 		// Gašenje pacera gasi i race
 		raceActive = false;
 		isPaused = false;
 	}
- 
+
 	// --- Pauza/Nastavi ---
 	let isPaused = $state(false);
 	let racePausedAt = 0;
- 
+
 	function pauseSession() {
 		if (isPaused) return;
 		if (!raceActive && !paceActive) return;
@@ -772,7 +772,7 @@
 			paceAutoNextTimeoutId = null;
 		}
 	}
- 
+
 	function resumeSession() {
 		if (!isPaused) return;
 		isPaused = false;
@@ -784,7 +784,7 @@
 			startPaceIntervalInternal();
 		}
 	}
- 
+
 	function pdfNext() {
 		if (currentPage < totalPages) {
 			if (isPaused) {
@@ -801,7 +801,7 @@
 			});
 		}
 	}
- 
+
 	function pdfPrev() {
 		if (currentPage > 1) {
 			if (raceActive) raceLastTime = Date.now();
@@ -814,9 +814,9 @@
 			});
 		}
 	}
- 
+
 	let goToPageInput = $state(1);
- 
+
 	function goToPage() {
 		let target = parseInt(goToPageInput, 10);
 		if (isNaN(target)) {
@@ -825,13 +825,13 @@
 		}
 		if (target < 1) target = 1;
 		if (target > totalPages) target = totalPages;
- 
+
 		if (isPaused) {
 			Swal.fire('Info', 'Klikni "Nastavi" prije skoka na drugu stranicu.', 'info');
 			return;
 		}
 		if (raceActive) raceLastTime = Date.now();
- 
+
 		renderPdfPage(target).then(() => {
 			scrollToReaderTop();
 			if (paceActive) {
@@ -840,19 +840,19 @@
 			}
 		});
 	}
- 
+
 	let readerContentEl;
 	function scrollToReaderTop() {
 		if (readerContentEl) {
 			readerContentEl.scrollIntoView({ behavior: 'instant', block: 'start' });
 		}
 	}
- 
+
 	// --- Pretraga (live) ---
 	let searchQuery = $state('');
 	let searchResults = $state([]);
 	let searchTimeoutId;
- 
+
 	function runSearch() {
 		const qWords = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
 		if (qWords.length === 0) {
@@ -883,37 +883,37 @@
 		}
 		searchResults = results;
 	}
- 
+
 	// Live search: pretražuje dok kucaš (mala pauza da ne radi na svako slovo)
 	$effect(() => {
 		const q = searchQuery;
 		const ready = searchReady;
- 
+
 		if (!ready || q.trim().length < 2) {
 			searchResults = [];
 			return;
 		}
- 
+
 		searchTimeoutId = setTimeout(runSearch, 250);
 		return () => clearTimeout(searchTimeoutId);
 	});
- 
+
 	async function goToResult(r) {
 		const { page, wordIndex } = r;
- 
+
 		// zatvori search: očisti upit i rezultate, pa idi na mjesto u knjizi
 		searchQuery = '';
 		searchResults = [];
- 
+
 		await renderPdfPage(page);
 		posIndex = wordIndex;
 		scrollToReaderTop();
 	}
- 
+
 	// --- Sadržaj (TOC) ---
 	let toc = $state([]); // [{ title, page, level }]
 	let tocOpen = $state(false);
- 
+
 	// indeks poglavlja u kojem se trenutno nalaziš (za isticanje u listi)
 	let currentTocIndex = $derived.by(() => {
 		let idx = -1;
@@ -922,13 +922,13 @@
 		}
 		return idx;
 	});
- 
+
 	function goToToc(t) {
 		tocOpen = false;
 		goToPageInput = t.page;
 		goToPage(); // već rješava pauzu, Race, Pacer i skrol
 	}
- 
+
 	// PDF: bookmarki iz dokumenta (ako ih ima)
 	async function loadPdfToc() {
 		const doc = pdfDoc;
@@ -937,7 +937,7 @@
 			const outline = await doc.getOutline();
 			if (!outline) return;
 			const result = [];
- 
+
 			async function walk(items, level) {
 				for (const it of items) {
 					try {
@@ -954,20 +954,20 @@
 					if (it.items && it.items.length) await walk(it.items, level + 1);
 				}
 			}
- 
+
 			await walk(outline, 0);
 			if (pdfDoc === doc) toc = result; // ako je u međuvremenu učitan drugi fajl, ne diraj
 		} catch (e) {
 			console.error('Greška pri čitanju sadržaja PDF-a:', e);
 		}
 	}
- 
+
 	let infoMessage = $state('');
- 
+
 	function onFileSelected(event) {
 		const file = event.target.files[0];
 		if (!file) return;
- 
+
 		const ext = file.name.split('.').pop().toLowerCase();
 		if (ext === 'pdf') {
 			loadPdfFile(file);
@@ -982,15 +982,15 @@
 			event.target.value = '';
 		}
 	}
- 
+
 	let wordCountLabel = $derived('Riječi na stranici: ' + words.length);
- 
+
 	let pastedWordCount = $derived(splitToWords(pastedText).length);
 	let selectedWordCount = $state(0);
- 
+
 	let taRaceActive = $state(false);
 	let taStartTime = 0;
- 
+
 	function startTaRace() {
 		if (!pastedText.trim()) {
 			Swal.fire('Info', 'Nema teksta za mjerenje.', 'info');
@@ -999,7 +999,7 @@
 		taRaceActive = true;
 		taStartTime = Date.now();
 	}
- 
+
 	function stopTaRace() {
 		if (!taRaceActive) return;
 		const seconds = (Date.now() - taStartTime) / 1000;
@@ -1019,7 +1019,7 @@
 			icon: 'success'
 		});
 	}
- 
+
 	function closePdf() {
 		savePositionQuietly();
 		currentFileName = '';
@@ -1040,7 +1040,7 @@
 		isPaused = false;
 		infoMessage = '';
 	}
- 
+
 	function onPastedSelect(event) {
 		const ta = event.target;
 		const start = ta.selectionStart;
@@ -1052,62 +1052,86 @@
 			selectedWordCount = 0;
 		}
 	}
- 
-	// --- Bočne zone za tablet: tap = stranica, vertikalni swipe = scroll ---
-	const SIDE_SWIPE_THRESHOLD = 40;
- 
-	
- 
-	function createSideZoneHandlers(onTapAction) {
-		let startX = 0;
-		let startY = 0;
-		let tracking = false;
-		let swiped = false;
- 
-		function onpointerdown(e) {
-			if (e.pointerType === 'mouse' && e.button !== 0) return;
-			tracking = true;
-			swiped = false;
-			startX = e.clientX;
-			startY = e.clientY;
-			e.currentTarget.setPointerCapture?.(e.pointerId);
-		}
- 
-		function onpointermove(e) {
-			if (!tracking || swiped) return;
-			const dx = Math.abs(e.clientX - startX);
-			const dy = e.clientY - startY;
-			if (Math.abs(dy) >= SIDE_SWIPE_THRESHOLD && Math.abs(dy) > dx * 1.2) {
-				swiped = true;
-				scrollPaceIntoViewIfNeeded(true);
+
+	// --- Bočne zone za tablet: tap = stranica, vertikalni swipe = scroll na aktivni marker/tekst ---
+	const SIDE_SWIPE_THRESHOLD = 35;
+
+	let sidePointerId = null;
+	let sideStartX = 0;
+	let sideStartY = 0;
+	let sideSwiped = false;
+	let sideAction = null;
+
+	function triggerSwipeScroll(direction = 1) {
+		if (typeof document === 'undefined') return;
+		const viewH = window.innerHeight || document.documentElement.clientHeight;
+		const step = Math.round(viewH * 0.65); // ~65% visine ekrana po swipeu
+
+		const target =
+			document.querySelector('.pace-mark') ||
+			document.querySelector('.pos-mark') ||
+			document.querySelector('.start-mark');
+
+		// Ako ima aktivan marker/chunk i vučeš nadole, prvo probaj da ga poravnaš ako je van kadra
+		if (target && direction > 0) {
+			const rect = target.getBoundingClientRect();
+			const topMargin = 80;
+			if (rect.top > viewH - 80 || rect.top < 0) {
+				window.scrollTo({
+					top: Math.max(0, window.scrollY + rect.top - topMargin),
+					behavior: 'smooth'
+				});
+				return;
 			}
 		}
- 
-		function onpointerup(e) {
-			if (!tracking) return;
-			tracking = false;
-			if (!swiped) {
-				onTapAction();
-			}
-			swiped = false;
-		}
- 
-		function onpointercancel() {
-			tracking = false;
-			swiped = false;
-		}
- 
-		return { onpointerdown, onpointermove, onpointerup, onpointercancel };
+
+		window.scrollBy({
+			top: direction * step,
+			behavior: 'smooth'
+		});
 	}
- 
-	const leftZoneHandlers = createSideZoneHandlers(() => {
-		if (currentPage > 1) pdfPrev();
-	});
- 
-	const rightZoneHandlers = createSideZoneHandlers(() => {
-		if (currentPage < totalPages) pdfNext();
-	});
- 
+
+	function onSidePointerDown(e, action) {
+		if (e.pointerType === 'mouse' && e.button !== 0) return;
+		sidePointerId = e.pointerId;
+		sideStartX = e.clientX;
+		sideStartY = e.clientY;
+		sideSwiped = false;
+		sideAction = action;
+	}
+
+	function onSidePointerMove(e) {
+		if (e.pointerId !== sidePointerId || sideSwiped) return;
+		const dx = Math.abs(e.clientX - sideStartX);
+		const dy = e.clientY - sideStartY;
+
+		if (Math.abs(dy) >= SIDE_SWIPE_THRESHOLD && Math.abs(dy) > dx) {
+			sideSwiped = true;
+			triggerSwipeScroll(dy > 0 ? 1 : -1);
+		}
+	}
+
+	function onSidePointerUp(e) {
+		if (e.pointerId !== sidePointerId) return;
+		const shouldTap = !sideSwiped;
+		const action = sideAction;
+
+		sidePointerId = null;
+		sideSwiped = false;
+		sideAction = null;
+
+		if (shouldTap && action) {
+			action();
+		}
+	}
+
+	function onSidePointerCancel(e) {
+		if (e.pointerId !== sidePointerId) return;
+		sidePointerId = null;
+		sideSwiped = false;
+		sideAction = null;
+	}
+
 	// Funkcija koja se okida na tap/klik po PDF kontejneru
 	function handlePdfTap() {
 		if (!paceActive && !raceActive) return;
@@ -1115,12 +1139,12 @@
 		else pauseSession();
 	}
 </script>
- 
+
 <!-- Oznaka pauze (fixed, ne smeta tapu na čitač) -->
 {#if isPaused}
 	<div class="paused-badge">⏸ PAUZIRANO</div>
 {/if}
- 
+
 <!-- Progres na dnu -->
 {#if currentFileName}
 	<div class="progress-bottom">
@@ -1128,7 +1152,7 @@
 		<span class="progress-label">str. {currentPage} / {totalPages} · {progressPercent}%</span>
 	</div>
 {/if}
- 
+
 <div class="container-fluid" style="padding-bottom: 40px;">
 	<!-- 1. TOOLBAR -->
 	<div class="card mb-3 w-100 shadow-lg">
@@ -1152,7 +1176,7 @@
 						</button>
 					{/if}
 				</div>
- 
+
 				<!-- Kontrole za Font, Širinu i Margine -->
 				<div class="d-flex flex-wrap align-items-center gap-3">
 					<div class="toolbar-group d-flex align-items-center gap-2">
@@ -1182,22 +1206,22 @@
 							<label class="form-check-label small" for="marginClipToggle">Odsijeci</label>
 						</div>
 					</div>
- 
+
 					<!-- Margin Lijeva  -->
- 
+
 					<!-- Kraj margine širine -->
 				</div>
 			</div>
 		</div>
 	</div>
- 
+
 	{#if infoMessage}
 		<div class="alert alert-info py-1 px-2">{infoMessage}</div>
 	{/if}
 	{#if preparingSearch}
 		<div class="alert alert-secondary py-1 px-2">Priprema teksta za pretragu...</div>
 	{/if}
- 
+
 	{#if !currentFileName}
 		<div class="card mb-3 shadow-lg">
 			<div class="card-body py-2">
@@ -1230,7 +1254,7 @@
 			</div>
 		</div>
 	{/if}
- 
+
 	{#if currentFileName}
 		<div class="card mb-3">
 			<div class="card-body py-2">
@@ -1246,7 +1270,7 @@
 					<span class="info">{wordCountLabel}</span>
 					<span class="info">Stranica: {currentPage} / {totalPages}</span>
 				</div>
- 
+
 				<input
 					type="search"
 					class="form-control form-control-sm"
@@ -1257,7 +1281,7 @@
 				{#if !searchReady && !preparingSearch}
 					<div class="info mt-1">Pretraga još nije spremna.</div>
 				{/if}
- 
+
 				{#if searchResults.length > 0}
 					<div class="search-results border rounded p-2 mt-2">
 						<div class="info mb-1">Rezultata: {searchResults.length}</div>
@@ -1272,7 +1296,7 @@
 				{/if}
 			</div>
 		</div>
- 
+
 		<div class="d-flex justify-content-center align-items-center gap-2 mb-2 flex-wrap">
 			<div class="btn-group">
 				<button
@@ -1309,7 +1333,7 @@
 				>
 			{/if}
 		</div>
- 
+
 		{#if tocOpen && toc.length > 0}
 			<div class="card mb-2">
 				<div class="card-body py-2 toc-list">
@@ -1326,7 +1350,7 @@
 				</div>
 			</div>
 		{/if}
- 
+
 		<!-- JEDINSTVENA PAUZA/NASTAVI - pauzira i Race i Pacer zajedno -->
 		{#if raceActive || paceActive}
 			<div class="d-flex justify-content-center mb-2">
@@ -1341,7 +1365,7 @@
 				{/if}
 			</div>
 		{/if}
- 
+
 		<!-- RACE -->
 		<div class="card mb-3">
 			<div class="card-body py-2 text-center">
@@ -1353,7 +1377,7 @@
 					<button class="btn btn-danger btn-sm" type="button" onclick={stopRace}>⏹ Stop Race</button
 					>
 				{/if}
- 
+
 				{#if raceStats.length > 0}
 					<div class="race-stats mt-2">
 						{#each raceStats as s}
@@ -1371,7 +1395,7 @@
 						{/if}
 					</div>
 				{/if}
- 
+
 				{#if raceCheckpoints.length > 0}
 					<div class="race-checkpoints mt-2">
 						<div class="info fw-bold">Provjere (kumulativno):</div>
@@ -1386,7 +1410,7 @@
 				{/if}
 			</div>
 		</div>
- 
+
 		<!-- PACER -->
 		<div class="card mb-3">
 			<div class="card-body py-2 text-center">
@@ -1407,10 +1431,10 @@
 					</div>
 						</div>
 						<div class="input-group input-group-sm" style="width: auto;">
- 
+
 							<!-- Chunks -->
 							<span class="input-group-text"><strong>Chunks</strong></span>
-							
+
 							<div class="btn-group btn-group-sm" role="group">
 						<button class="btn btn-outline-dark" type="button" onclick={() => (podesavanja.paceChunkSize = Math.max(1, podesavanja.paceChunkSize - 1))}
 							>A-</button
@@ -1421,11 +1445,11 @@
 						>
 						<button class="btn btn-outline-dark" type="button" onclick={podesavanja.paceChunkSize=2}>Reset</button>
 					</div>
- 
+
 						</div>
- 
+
 						<!-- BOLD SWITCH -->
- 
+
 						<div class="btn-group" role="group">
 							<input
 								type="checkbox"
@@ -1437,7 +1461,7 @@
 							/>
 							<label class="btn btn-outline-success fw-bold" for="btnBoldToggle"> B </label>
 						</div>
- 
+
 						<button class="btn btn-outline-primary btn-sm" type="button" onclick={startPacer}
 							>🎯 Pacer + 🏁 Race</button
 						>
@@ -1465,7 +1489,7 @@
 			</div>
 		</div>
 	{/if}
- 
+
 	<div class="reader-stage" class:is-scrolling={paceActive && !isPaused}>
 		{#if currentFileName}
 			<div
@@ -1474,12 +1498,15 @@
 				role="button"
 				tabindex="-1"
 				aria-label="Prethodna stranica (swipe za scroll)"
-				{...leftZoneHandlers}
+				onpointerdown={(e) => onSidePointerDown(e, () => currentPage > 1 && pdfPrev())}
+				onpointermove={onSidePointerMove}
+				onpointerup={onSidePointerUp}
+				onpointercancel={onSidePointerCancel}
 			>
 				<span class="side-hint">‹</span>
 			</div>
 		{/if}
- 
+
 		<div
 			class="reader-content-wrap shadow-lg"
 			id="reader-content-wrap"
@@ -1499,7 +1526,7 @@
 					style=" right: {podesavanja.marginRight}%;background:{podesavanja.marginBoja};width:{podesavanja.marginDebljina}px;"
 				></div>
 			{/if}
- 
+
 			{#if currentFileName}
 				<div
 					bind:this={readerContentEl}
@@ -1521,7 +1548,7 @@
 				</div>
 			{/if}
 		</div>
- 
+
 		{#if currentFileName}
 			<div
 				class="side-zone side-zone-right"
@@ -1529,13 +1556,16 @@
 				role="button"
 				tabindex="-1"
 				aria-label="Sljedeća stranica (swipe za scroll)"
-				{...rightZoneHandlers}
+				onpointerdown={(e) => onSidePointerDown(e, () => currentPage < totalPages && pdfNext())}
+				onpointermove={onSidePointerMove}
+				onpointerup={onSidePointerUp}
+				onpointercancel={onSidePointerCancel}
 			>
 				<span class="side-hint">›</span>
 			</div>
 		{/if}
 	</div>
- 
+
 	{#if currentFileName}
 		<div class="d-flex justify-content-center mb-3">
 			<div class="btn-group">
@@ -1554,7 +1584,7 @@
 			</div>
 		</div>
 	{/if}
- 
+
 	{#if currentFileName}
 		<div class="card mb-3">
 			<div class="card-body py-2">
@@ -1571,7 +1601,7 @@
 				</div>
 			</div>
 		</div>
- 
+
 		<div class="card mb-3">
 			<div class="card-body py-2">
 				<div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
@@ -1592,7 +1622,7 @@
 		</div>
 	{/if}
 </div>
- 
+
 <style>
 	.settings-container-bottom {
 		position: fixed;
@@ -1600,7 +1630,7 @@
 		left: 10px;
 		z-index: 1000;
 	}
- 
+
 	.qt-settings {
 		background: none;
 		border: none;
@@ -1609,11 +1639,11 @@
 		display: inline-block;
 		transition: transform 0.4s ease;
 	}
- 
+
 	.qt-settings:hover {
 		transform: rotate(90deg);
 	}
- 
+
 	nav {
 		background-color: #f8f8f8;
 		box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
@@ -1686,7 +1716,7 @@
 		line-height: 1.6;
 		white-space: normal;
 	}
- 
+
 	.word {
 		cursor: pointer;
 	}
@@ -1725,7 +1755,7 @@
 	.search-result-item:hover {
 		background: #f0f0f0;
 	}
- 
+
 	/* Oznaka pauze */
 	.paused-badge {
 		position: fixed;
@@ -1741,7 +1771,7 @@
 		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 		pointer-events: none; /* tap/klik prolazi kroz nju do čitača */
 	}
- 
+
 	/* Progres na dnu */
 	.progress-bottom {
 		position: fixed;
@@ -1753,13 +1783,13 @@
 		z-index: 2500;
 		pointer-events: none; /* ne smeta tapu na čitač */
 	}
- 
+
 	.progress-fill {
 		height: 100%;
 		background: deepskyblue;
 		transition: width 0.3s ease;
 	}
- 
+
 	.progress-label {
 		position: absolute;
 		inset: 0;
@@ -1771,7 +1801,7 @@
 		color: #fff;
 		text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
 	}
- 
+
 	/* Sadržaj (TOC) */
 	.toc-list {
 		max-height: 300px;
