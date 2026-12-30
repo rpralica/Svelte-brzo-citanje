@@ -657,23 +657,23 @@
 	}
  
 	function scrollPaceIntoViewIfNeeded() {
-	if (typeof document === 'undefined') return;
-	const el = document.querySelector('.pace-mark');
-	if (!el) return;
-
-	const rect = el.getBoundingClientRect();
-	const viewH = window.innerHeight || document.documentElement.clientHeight;
-
-	const topMargin = 80; // gdje na ekranu završi red koji se čita (px od vrha)
-	const bottomMargin = 60; // zona pri dnu, iznad progres trake, u kojoj se okida skrol
-
-	if (rect.bottom > viewH - bottomMargin || rect.top < 0) {
-		window.scrollTo({
-			top: window.scrollY + rect.top - topMargin,
-			behavior: 'smooth'
-		});
+		if (typeof document === 'undefined') return;
+		const el = document.querySelector('.pace-mark');
+		if (!el) return;
+ 
+		const rect = el.getBoundingClientRect();
+		const viewH = window.innerHeight || document.documentElement.clientHeight;
+ 
+		const topMargin = 80; // gdje na ekranu završi red koji se čita (px od vrha)
+		const bottomMargin = 60; // zona pri dnu, iznad progres trake, u kojoj se okida skrol
+ 
+		if (rect.bottom > viewH - bottomMargin || rect.top < 0) {
+			window.scrollTo({
+				top: window.scrollY + rect.top - topMargin,
+				behavior: 'smooth'
+			});
+		}
 	}
-}
  
 	$effect(() => {
 		paceIndex;
@@ -1053,6 +1053,69 @@
 		}
 	}
  
+	// --- Bočne zone za tablet: tap = stranica, vertikalni swipe = scroll ---
+	const SIDE_SWIPE_THRESHOLD = 40;
+ 
+	function toggleAutoScroll() {
+		if (!currentFileName) return;
+		if (!paceActive) {
+			startPacer();
+			return;
+		}
+		if (isPaused) resumeSession();
+		else pauseSession();
+	}
+ 
+	function createSideZoneHandlers(onTapAction) {
+		let startX = 0;
+		let startY = 0;
+		let tracking = false;
+		let swiped = false;
+ 
+		function onpointerdown(e) {
+			if (e.pointerType === 'mouse' && e.button !== 0) return;
+			tracking = true;
+			swiped = false;
+			startX = e.clientX;
+			startY = e.clientY;
+			e.currentTarget.setPointerCapture?.(e.pointerId);
+		}
+ 
+		function onpointermove(e) {
+			if (!tracking || swiped) return;
+			const dx = Math.abs(e.clientX - startX);
+			const dy = e.clientY - startY;
+			if (Math.abs(dy) >= SIDE_SWIPE_THRESHOLD && Math.abs(dy) > dx * 1.2) {
+				swiped = true;
+				toggleAutoScroll();
+			}
+		}
+ 
+		function onpointerup(e) {
+			if (!tracking) return;
+			tracking = false;
+			if (!swiped) {
+				onTapAction();
+			}
+			swiped = false;
+		}
+ 
+		function onpointercancel() {
+			tracking = false;
+			swiped = false;
+		}
+ 
+		return { onpointerdown, onpointermove, onpointerup, onpointercancel };
+	}
+ 
+	const leftZoneHandlers = createSideZoneHandlers(() => {
+		if (currentPage > 1) pdfPrev();
+	});
+ 
+	const rightZoneHandlers = createSideZoneHandlers(() => {
+		if (currentPage < totalPages) pdfNext();
+	});
+ 
 	// Funkcija koja se okida na tap/klik po PDF kontejneru
 	function handlePdfTap() {
 		if (!paceActive && !raceActive) return;
@@ -1352,7 +1415,7 @@
 					</div>
 						</div>
 						<div class="input-group input-group-sm" style="width: auto;">
-
+ 
 							<!-- Chunks -->
 							<span class="input-group-text"><strong>Chunks</strong></span>
 							
@@ -1366,7 +1429,7 @@
 						>
 						<button class="btn btn-outline-dark" type="button" onclick={podesavanja.paceChunkSize=2}>Reset</button>
 					</div>
-
+ 
 						</div>
  
 						<!-- BOLD SWITCH -->
@@ -1411,44 +1474,72 @@
 		</div>
 	{/if}
  
-	<div
-		class="reader-content-wrap shadow-lg"
-		id="reader-content-wrap"
-		onclick={handlePdfTap}
-		style="width: {podesavanja.readerWidthPercent}%; margin: 0 auto; clip-path: {marginLinesEnabled &&
-		marginClipEnabled
-			? `inset(0 ${podesavanja.marginRight}% 0 ${podesavanja.marginLeft}%)`
-			: 'none'};"
-	>
-		{#if marginLinesEnabled}
+	<div class="reader-stage" class:is-scrolling={paceActive && !isPaused}>
+		{#if currentFileName}
 			<div
-				class="margin-line"
-				style=" left: {podesavanja.marginLeft}%;background:{podesavanja.marginBoja};width:{podesavanja.marginDebljina}px;"
-			></div>
-			<div
-				class="margin-line"
-				style=" right: {podesavanja.marginRight}%;background:{podesavanja.marginBoja};width:{podesavanja.marginDebljina}px;"
-			></div>
+				class="side-zone side-zone-left"
+				class:disabled={currentPage <= 1}
+				role="button"
+				tabindex="-1"
+				aria-label="Prethodna stranica (swipe za scroll)"
+				{...leftZoneHandlers}
+			>
+				<span class="side-hint">‹</span>
+			</div>
 		{/if}
+ 
+		<div
+			class="reader-content-wrap shadow-lg"
+			id="reader-content-wrap"
+			onclick={handlePdfTap}
+			style="width: {podesavanja.readerWidthPercent}%; margin: 0 auto; clip-path: {marginLinesEnabled &&
+			marginClipEnabled
+				? `inset(0 ${podesavanja.marginRight}% 0 ${podesavanja.marginLeft}%)`
+				: 'none'};"
+		>
+			{#if marginLinesEnabled}
+				<div
+					class="margin-line"
+					style=" left: {podesavanja.marginLeft}%;background:{podesavanja.marginBoja};width:{podesavanja.marginDebljina}px;"
+				></div>
+				<div
+					class="margin-line"
+					style=" right: {podesavanja.marginRight}%;background:{podesavanja.marginBoja};width:{podesavanja.marginDebljina}px;"
+				></div>
+			{/if}
+ 
+			{#if currentFileName}
+				<div
+					bind:this={readerContentEl}
+					class="reader-content border rounded p-3 mb-3 border border-3 border-info"
+					style="font-size: {podesavanja.fontSize}px;background-color:{podesavanja.readerBack} !important;font-Family:{podesavanja.fontFamily};font-weight: {podesavanja.bold
+						? 'bold'
+						: 'normal'}; line-height:{podesavanja.lineSpacing}"
+				>
+					{#each words as word, i}
+						<span
+							class="word"
+							class:pos-mark={posIndex === i}
+							class:start-mark={startIndex === i}
+							class:end-mark={endIndex === i}
+							class:pace-mark={isInPaceChunk(i)}
+							onclick={() => wordClick(i)}>{word}</span
+						>{' '}
+					{/each}
+				</div>
+			{/if}
+		</div>
  
 		{#if currentFileName}
 			<div
-				bind:this={readerContentEl}
-				class="reader-content border rounded p-3 mb-3 border border-3 border-info"
-				style="font-size: {podesavanja.fontSize}px;background-color:{podesavanja.readerBack} !important;font-Family:{podesavanja.fontFamily};font-weight: {podesavanja.bold
-					? 'bold'
-					: 'normal'}; line-height:{podesavanja.lineSpacing}"
+				class="side-zone side-zone-right"
+				class:disabled={currentPage >= totalPages}
+				role="button"
+				tabindex="-1"
+				aria-label="Sljedeća stranica (swipe za scroll)"
+				{...rightZoneHandlers}
 			>
-				{#each words as word, i}
-					<span
-						class="word"
-						class:pos-mark={posIndex === i}
-						class:start-mark={startIndex === i}
-						class:end-mark={endIndex === i}
-						class:pace-mark={isInPaceChunk(i)}
-						onclick={() => wordClick(i)}>{word}</span
-					>{' '}
-				{/each}
+				<span class="side-hint">›</span>
 			</div>
 		{/if}
 	</div>
@@ -1538,6 +1629,52 @@
 	}
 	.reader-page {
 		max-width: 1100px;
+	}
+	.reader-stage {
+		display: flex;
+		align-items: stretch;
+		gap: 8px;
+	}
+	.side-zone {
+		flex: 0 0 44px;
+		min-height: 60vh;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border-radius: 10px;
+		border: 1px dashed rgba(13, 202, 240, 0.25);
+		background: rgba(13, 202, 240, 0.03);
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-tap-highlight-color: transparent;
+		cursor: pointer;
+		transition: background-color 0.15s ease, border-color 0.15s ease;
+	}
+	.side-zone:hover {
+		background: rgba(13, 202, 240, 0.1);
+		border-color: rgba(13, 202, 240, 0.55);
+	}
+	.side-zone.disabled {
+		opacity: 0.35;
+	}
+	.reader-stage.is-scrolling .side-zone {
+		border-color: rgba(25, 135, 84, 0.55);
+		background: rgba(25, 135, 84, 0.07);
+	}
+	.side-hint {
+		font-size: 2rem;
+		line-height: 1;
+		opacity: 0.45;
+		pointer-events: none;
+	}
+	@media (max-width: 768px) {
+		.side-zone {
+			flex: 0 0 26px;
+		}
+		.side-hint {
+			font-size: 1.4rem;
+		}
 	}
 	.reader-content-wrap {
 		position: relative;
@@ -1661,4 +1798,3 @@
 		background: #cfe2ff;
 	}
 </style>
- 
