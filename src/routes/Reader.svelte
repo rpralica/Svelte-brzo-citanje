@@ -656,18 +656,18 @@
 		return i >= s && i < e;
 	}
  
-	function scrollPaceIntoViewIfNeeded() {
+	function scrollPaceIntoViewIfNeeded(force = false) {
 		if (typeof document === 'undefined') return;
-		const el = document.querySelector('.pace-mark');
+		const el = document.querySelector('.pace-mark') || document.querySelector('.pos-mark');
 		if (!el) return;
- 
+
 		const rect = el.getBoundingClientRect();
 		const viewH = window.innerHeight || document.documentElement.clientHeight;
- 
-		const topMargin = 80; // gdje na ekranu završi red koji se čita (px od vrha)
-		const bottomMargin = 60; // zona pri dnu, iznad progres trake, u kojoj se okida skrol
- 
-		if (rect.bottom > viewH - bottomMargin || rect.top < 0) {
+
+		const topMargin = 80;
+		const bottomMargin = 60;
+
+		if (force || rect.bottom > viewH - bottomMargin || rect.top < 0) {
 			window.scrollTo({
 				top: window.scrollY + rect.top - topMargin,
 				behavior: 'smooth'
@@ -1056,15 +1056,7 @@
 	// --- Bočne zone za tablet: tap = stranica, vertikalni swipe = scroll ---
 	const SIDE_SWIPE_THRESHOLD = 40;
  
-	function toggleAutoScroll() {
-		if (!currentFileName) return;
-		if (!paceActive) {
-			startPacer();
-			return;
-		}
-		if (isPaused) resumeSession();
-		else pauseSession();
-	}
+	
  
 	function createSideZoneHandlers(onTapAction) {
 		let startX = 0;
@@ -1087,7 +1079,7 @@
 			const dy = e.clientY - startY;
 			if (Math.abs(dy) >= SIDE_SWIPE_THRESHOLD && Math.abs(dy) > dx * 1.2) {
 				swiped = true;
-				toggleAutoScroll();
+				scrollPaceIntoViewIfNeeded(true);
 			}
 		}
  
