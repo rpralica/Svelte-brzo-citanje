@@ -2,7 +2,7 @@
 	/* global Swal*/
 	import { onMount } from 'svelte';
 	import JSZip from 'jszip';
-	import { podesavanja, setPaceChunkSize } from '$lib/functionsHelper/settings.svelte.js';
+	import { podesavanja } from '$lib/functionsHelper/settings.svelte.js';
 	import { localStore } from '$lib/functionsHelper/myFunctions.svelte';
 	//Podešavanje
 
@@ -13,6 +13,19 @@
 	let paceAutoNext = localStore('paceAutoNext', true);
 	//WPM
 	let paceWpm = localStore('paceWpm', 300);
+
+// Funkcije i tools za swipe i scroll
+let swipeAnchorIndex = $state(null);
+	let swipeHighlightTimeoutId = null;
+	function highlightNextWord(idx) {
+		if (idx < 0 || idx >= words.length) return;
+		swipeAnchorIndex = idx;
+		if (swipeHighlightTimeoutId) clearTimeout(swipeHighlightTimeoutId);
+		swipeHighlightTimeoutId = setTimeout(() => {
+			swipeAnchorIndex = null;
+		}, 1800);
+	}
+
 	// --- Generalni localStorage helperi (zamjena za Firebase) ---
 	function saveSetting(key, value) {
 		if (typeof localStorage === 'undefined') return;
@@ -545,6 +558,7 @@
 				pagesWordsCache[pageNum - 1] = words;
 			}
 			posIndex = null;
+			swipeAnchorIndex = null;
 			startIndex = null;
 			endIndex = null;
 
@@ -1064,31 +1078,72 @@
 
 	function triggerSwipeScroll(direction = 1) {
 		if (typeof document === 'undefined') return;
+		const wrap = document.getElementById('reader-content-wrap');
+		if (!wrap) return;
+
+		const wordEls = [...wrap.querySelectorAll('.word')];
 		const viewH = window.innerHeight || document.documentElement.clientHeight;
-		const step = Math.round(viewH * 0.65); // ~65% visine ekrana po swipeu
+		const topMargin = 80; // koliko mjesta ostaje ispod vrha ekrana
 
-		const target =
-			document.querySelector('.pace-mark') ||
-			document.querySelector('.pos-mark') ||
-			document.querySelector('.start-mark');
-
-		// Ako ima aktivan marker/chunk i vučeš nadole, prvo probaj da ga poravnaš ako je van kadra
-		if (target && direction > 0) {
-			const rect = target.getBoundingClientRect();
-			const topMargin = 80;
-			if (rect.top > viewH - 80 || rect.top < 0) {
-				window.scrollTo({
-					top: Math.max(0, window.scrollY + rect.top - topMargin),
-					behavior: 'smooth'
-				});
-				return;
+		// Ako ima aktivan pacer i korisnik baš vuče nadole, prati pacer; inače NE zapinji za pos-mark/start-mark
+		if (paceActive && direction > 0) {
+			const paceEl = document.querySelector('.pace-mark');
+			if (paceEl) {
+				const rect = paceEl.getBoundingClientRect();
+				if (rect.top > viewH - 60 || rect.top < 0) {
+					window.scrollTo({
+						top: Math.max(0, window.scrollY + rect.top - topMargin),
+						behavior: 'smooth'
+					});
+					return;
+				}
 			}
 		}
 
-		window.scrollBy({
-			top: direction * step,
-			behavior: 'smooth'
-		});
+		if (wordEls.length === 0) {
+			window.scrollBy({ top: direction * Math.round(viewH * 0.65), behavior: 'smooth' });
+			return;
+		}
+
+		if (direction > 0) {
+			// Prva riječ koja je ispod donje ivice ekrana (sa malim preklopom)
+			const cutoff = viewH - 40;
+			let nextIdx = wordEls.findIndex((el) => el.getBoundingClientRect().top >= cutoff);
+
+			if (nextIdx === -1) {
+				// Ako je skoro kraj stranice, skroluj do dna
+				window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+				return;
+			}
+
+			const targetEl = wordEls[nextIdx];
+			const targetTop = Math.max(0, window.scrollY + targetEl.getBoundingClientRect().top - topMargin);
+			window.scrollTo({ top: targetTop, behavior: 'smooth' });
+			highlightNextWord(nextIdx);
+		} else {
+			// Swipe nagore: nađi prvu riječ iznad vrha ekrana i poravnaj je ka vrhu
+			let prevIdx = -1;
+			for (let i = wordEls.length - 1; i >= 0; i--) {
+				const top = wordEls[i].getBoundingClientRect().top;
+				if (top < topMargin - 12) {
+					prevIdx = i;
+					break;
+				}
+			}
+
+			if (prevIdx === -1) {
+				window.scrollTo({ top: 0, behavior: 'smooth' });
+				return;
+			}
+
+			// Vrati se za jedan "ekran" unazad od te riječi
+			const approxPerScreen = Math.max(12, Math.round(words.length * 0.25));
+			const anchorIdx = Math.max(0, prevIdx - approxPerScreen);
+			const targetEl = wordEls[anchorIdx];
+			const targetTop = Math.max(0, window.scrollY + targetEl.getBoundingClientRect().top - topMargin);
+			window.scrollTo({ top: targetTop, behavior: 'smooth' });
+			highlightNextWord(anchorIdx);
+		}
 	}
 
 	function onSidePointerDown(e, action) {
@@ -1537,6 +1592,7 @@
 				>
 					{#each words as word, i}
 						<span
+						class:swipe-next-mark={swipeAnchorIndex === i}
 							class="word"
 							class:pos-mark={posIndex === i}
 							class:start-mark={startIndex === i}
@@ -1658,7 +1714,7 @@
 		gap: 8px;
 	}
 	.side-zone {
-		flex: 0 0 64px;
+		flex: 0 0 80px;
 		min-height: 65vh;
 		display: flex;
 		align-items: center;
@@ -1691,13 +1747,13 @@
 		pointer-events: none;
 	}
 	@media (max-width: 992px) {
-	.side-zone {
-		flex: 0 0 48px;
+		.side-zone {
+			flex: 0 0 96px;
+		}
+		.side-hint {
+			font-size: 1.6rem;
+		}
 	}
-	.side-hint {
-		font-size: 1.6rem;
-	}
-}
 	.reader-content-wrap {
 		position: relative;
 	}
@@ -1818,5 +1874,10 @@
 	.toc-current {
 		font-weight: bold;
 		background: #cfe2ff;
+	}
+	.swipe-next-mark {
+		outline: 2px solid #fdfd0dfd;
+		background: rgba(245, 253, 13, 0.22);
+		border-radius: 3px;
 	}
 </style>
