@@ -1566,7 +1566,7 @@ let swipeAnchorIndex = $state(null);
 			class="reader-content-wrap shadow-lg"
 			id="reader-content-wrap"
 			onclick={handlePdfTap}
-			style="width: {podesavanja.readerWidthPercent}%; margin: 0 auto; clip-path: {marginLinesEnabled &&
+			style="flex: 0 0 {podesavanja.readerWidthPercent}%; max-width: {podesavanja.readerWidthPercent}%; clip-path: {marginLinesEnabled &&
 			marginClipEnabled
 				? `inset(0 ${podesavanja.marginRight}% 0 ${podesavanja.marginLeft}%)`
 				: 'none'};"
@@ -1680,41 +1680,16 @@ let swipeAnchorIndex = $state(null);
 </div>
 
 <style>
-	.settings-container-bottom {
-		position: fixed;
-		bottom: 20px;
-		left: 10px;
-		z-index: 1000;
-	}
-
-	.qt-settings {
-		background: none;
-		border: none;
-		font-size: 2rem;
-		cursor: pointer;
-		display: inline-block;
-		transition: transform 0.4s ease;
-	}
-
-	.qt-settings:hover {
-		transform: rotate(90deg);
-	}
-
-	nav {
-		background-color: #f8f8f8;
-		box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-		padding: 15px 25px;
-	}
-	.reader-page {
-		max-width: 1100px;
-	}
 	.reader-stage {
 		display: flex;
 		align-items: stretch;
 		gap: 8px;
+		width: 100%;
 	}
+
 	.side-zone {
-		flex: 0 0 80px;
+		flex: 1 1 0;
+		min-width: 36px;
 		min-height: 65vh;
 		display: flex;
 		align-items: center;
@@ -1756,6 +1731,7 @@ let swipeAnchorIndex = $state(null);
 	}
 	.reader-content-wrap {
 		position: relative;
+		min-width: 0;
 	}
 	.margin-line {
 		position: absolute;
@@ -1825,7 +1801,7 @@ let swipeAnchorIndex = $state(null);
 		font-weight: bold;
 		border-radius: 20px;
 		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-		pointer-events: none; /* tap/klik prolazi kroz nju do čitača */
+		pointer-events: none;
 	}
 
 	/* Progres na dnu */
@@ -1837,7 +1813,7 @@ let swipeAnchorIndex = $state(null);
 		height: 20px;
 		background: #495057;
 		z-index: 2500;
-		pointer-events: none; /* ne smeta tapu na čitač */
+		pointer-events: none;
 	}
 
 	.progress-fill {
