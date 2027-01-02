@@ -1,21 +1,19 @@
 <script>
 	/* global Swal*/
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import JSZip from 'jszip';
 	import { podesavanja } from '$lib/functionsHelper/settings.svelte.js';
 	import { localStore } from '$lib/functionsHelper/myFunctions.svelte';
-	//Podešavanje
 
+	// Podešavanja
 	let marginClipEnabled = $state(false);
-	// let paceAutoNext = $state(true);
 	let paceAutoNextTimeoutId = null;
 	let pastedText = $state('');
 	let paceAutoNext = localStore('paceAutoNext', true);
-	//WPM
 	let paceWpm = localStore('paceWpm', 300);
 
-// Funkcije i tools za swipe i scroll
-let swipeAnchorIndex = $state(null);
+	// Funkcije i tools za swipe i scroll
+	let swipeAnchorIndex = $state(null);
 	let swipeHighlightTimeoutId = null;
 	function highlightNextWord(idx) {
 		if (idx < 0 || idx >= words.length) return;
@@ -26,9 +24,8 @@ let swipeAnchorIndex = $state(null);
 		}, 3000);
 	}
 
-//Chapter progres
-
-let chapterProgress = $derived.by(() => {
+	// Chapter progres
+	let chapterProgress = $derived.by(() => {
 		if (!toc || toc.length === 0 || currentTocIndex < 0) return null;
 
 		const currentChapter = toc[currentTocIndex];
@@ -45,7 +42,7 @@ let chapterProgress = $derived.by(() => {
 		return { current: chCurrent, total: chTotal };
 	});
 
-	// --- Generalni localStorage helperi (zamjena za Firebase) ---
+	// --- Generalni localStorage helperi ---
 	function saveSetting(key, value) {
 		if (typeof localStorage === 'undefined') return;
 		try {
@@ -57,7 +54,6 @@ let chapterProgress = $derived.by(() => {
 
 	function toggleBold() {
 		podesavanja.bold = !podesavanja.bold;
-		// sacuvaj(); // Ako automatski snimaš u store-u
 	}
 
 	function loadSetting(key) {
@@ -71,14 +67,12 @@ let chapterProgress = $derived.by(() => {
 	}
 
 	onMount(() => {
-		// Slušalica za automatsko čuvanje pozicije pri izlasku iz taba / pretraživača
 		const handleVisibilityChange = () => {
 			if (document.visibilityState === 'hidden') {
 				savePositionQuietly();
 			}
 		};
 
-		// Esc = pauza/nastavi, strelice lijevo/desno = prethodna/sljedeća stranica
 		function handleGlobalKeydown(e) {
 			if (e.key === 'Escape') {
 				if (isPaused) {
@@ -90,7 +84,6 @@ let chapterProgress = $derived.by(() => {
 			}
 
 			if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-				// ne diraj strelice dok kucaš u polju (pretraga, idi na str., WPM, textarea...)
 				const tag = e.target.tagName;
 				if (
 					tag === 'INPUT' ||
@@ -100,7 +93,6 @@ let chapterProgress = $derived.by(() => {
 				) {
 					return;
 				}
-				// ne radi dok je otvoren SweetAlert prozor
 				if (document.querySelector('.swal2-container')) return;
 				if (!currentFileName) return;
 
@@ -121,8 +113,13 @@ let chapterProgress = $derived.by(() => {
 		};
 	});
 
-	// --- Font / zoom ---
+	onDestroy(() => {
+		if (swipeHighlightTimeoutId) clearTimeout(swipeHighlightTimeoutId);
+		if (paceAutoNextTimeoutId) clearTimeout(paceAutoNextTimeoutId);
+		if (paceIntervalId) clearInterval(paceIntervalId);
+	});
 
+	// --- Race prosjek ---
 	let raceAverageWpm = $derived.by(() => {
 		if (raceStats.length === 0) return 0;
 		const totalWords = raceStats.reduce((s, x) => s + x.words, 0);
@@ -144,7 +141,7 @@ let chapterProgress = $derived.by(() => {
 		saveSetting('margin_lines_enabled', marginLinesEnabled);
 	}
 
-	// --- Tekst / rijeci (trenutna stranica) ---
+	// --- Tekst / riječi (trenutna stranica) ---
 	let words = $state([]);
 
 	function splitToWords(text) {
@@ -160,7 +157,7 @@ let chapterProgress = $derived.by(() => {
 	let totalPages = $state(1);
 	let progressPercent = $derived(totalPages > 0 ? Math.round((currentPage / totalPages) * 100) : 0);
 
-	// --- Ukupan broj rijeci u cijelom dokumentu ---
+	// --- Ukupan broj riječi u cijelom dokumentu ---
 	let totalWordsInDoc = $state(0);
 
 	// --- Markeri i pozicija ---
@@ -178,7 +175,7 @@ let chapterProgress = $derived.by(() => {
 
 	function setMarkerStart() {
 		if (posIndex === null) {
-			Swal.fire('Info', 'Prvo klikni na rijec da postavis pocetnu tacku.', 'info');
+			Swal.fire('Info', 'Prvo klikni na riječ da postaviš početnu tačku.', 'info');
 			return;
 		}
 		startIndex = posIndex;
@@ -186,11 +183,11 @@ let chapterProgress = $derived.by(() => {
 
 	function setMarkerEnd() {
 		if (posIndex === null) {
-			Swal.fire('Info', 'Prvo klikni na rijec da postavis krajnju tacku.', 'info');
+			Swal.fire('Info', 'Prvo klikni na riječ da postaviš krajnju tačku.', 'info');
 			return;
 		}
 		if (startIndex === null) {
-			Swal.fire('Info', 'Prvo postavi Marker Pocetak.', 'info');
+			Swal.fire('Info', 'Prvo postavi Marker Početak.', 'info');
 			return;
 		}
 		endIndex = posIndex;
@@ -201,7 +198,7 @@ let chapterProgress = $derived.by(() => {
 		endIndex = null;
 	}
 
-	// --- Pozicija po fajlu (localStorage, jedan JSON objekat) ---
+	// --- Pozicija po fajlu (localStorage) ---
 	function sanitizeKey(name) {
 		return name.replace(/[.#$[\]]/g, '_');
 	}
@@ -212,7 +209,6 @@ let chapterProgress = $derived.by(() => {
 
 	let previousPositionLabel = $state('');
 
-	// Tiho čuvanje pozicije u pozadini (za auto-save pri izlasku)
 	function savePositionQuietly() {
 		if (!currentFileName) return;
 		const safeKey = sanitizeKey(currentFileName);
@@ -280,7 +276,6 @@ let chapterProgress = $derived.by(() => {
 		infoMessage = '';
 	}
 
-	// --- Reset stanja pri učitavanju novog fajla (zajedničko za PDF, EPUB i TXT) ---
 	function resetDocumentState() {
 		currentPage = 1;
 		posIndex = null;
@@ -301,7 +296,6 @@ let chapterProgress = $derived.by(() => {
 	}
 
 	// --- Učitavanje .pdf ---
-	// --- Učitavanje .pdf sa robusnom greškom ---
 	let pdfjsLib = null;
 
 	async function ensurePdfJs() {
@@ -336,7 +330,7 @@ let chapterProgress = $derived.by(() => {
 
 			await renderPdfPage(targetPage);
 
-			loadPdfToc(); // sadržaj (bookmarki) u pozadini, bez await
+			loadPdfToc();
 
 			preparingSearch = true;
 			extractAllPages()
@@ -361,10 +355,8 @@ let chapterProgress = $derived.by(() => {
 	}
 
 	// --- Učitavanje .epub i .txt ---
-	// Oba formata se sijeku na stranice od po 300 riječi. PDF ostaje onako kako idu njegove stranice.
 	const WORDS_PER_PAGE = 300;
 
-	// Tekst -> niz stranica, gdje je svaka stranica niz riječi
 	function splitIntoPages(text) {
 		const allWords = splitToWords(text);
 		const pages = [];
@@ -378,9 +370,6 @@ let chapterProgress = $derived.by(() => {
 		return splitIntoPages(await file.text());
 	}
 
-	// EPUB je ZIP sa XHTML fajlovima. Svako poglavlje se siječe posebno,
-	// pa stranica nikad ne prelazi granicu poglavlja.
-	// Vraća { pages, toc }.
 	async function loadEpub(file) {
 		const zip = await JSZip.loadAsync(file);
 		const parser = new DOMParser();
@@ -392,16 +381,13 @@ let chapterProgress = $derived.by(() => {
 		}
 
 		const dirOf = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '');
-		// riješi relativne putanje, %20 itd. (fragment #... otpada sam)
 		const resolvePath = (href, baseDir) =>
 			decodeURIComponent(new URL(href, 'http://x/' + baseDir).pathname.slice(1));
 
-		// 1. container.xml kaže gdje je .opf fajl
 		const container = await readDoc('META-INF/container.xml', 'application/xml');
 		const opfPath = container.querySelector('rootfile').getAttribute('full-path');
 		const opfDir = dirOf(opfPath);
 
-		// 2. .opf: manifest (id -> href), spine (redoslijed), te lokacija sadržaja
 		const opf = await readDoc(opfPath, 'application/xml');
 		const manifest = {};
 		let navHref = null;
@@ -417,9 +403,8 @@ let chapterProgress = $derived.by(() => {
 			.map((ref) => manifest[ref.getAttribute('idref')])
 			.filter(Boolean);
 
-		// 3. za svako poglavlje izvuci tekst, isijeci ga na stranice i zapamti gdje počinje
 		const pages = [];
-		const chapterStart = {}; // putanja fajla -> indeks prve stranice
+		const chapterStart = {};
 		const fallbackToc = [];
 
 		for (const href of hrefs) {
@@ -428,7 +413,6 @@ let chapterProgress = $derived.by(() => {
 			if (!doc || !doc.body) continue;
 
 			doc.querySelectorAll('script, style').forEach((el) => el.remove());
-			// razmak poslije blok elemenata, da se riječi iz različitih paragrafa ne slijepe
 			doc.querySelectorAll('p, div, br, h1, h2, h3, h4, h5, h6, li, tr').forEach((el) => {
 				el.insertAdjacentText('afterend', ' ');
 			});
@@ -447,7 +431,6 @@ let chapterProgress = $derived.by(() => {
 			pages.push(...chapterPages);
 		}
 
-		// 4. sadržaj: EPUB3 nav, pa stari NCX, pa naslovi poglavlja kao rezerva
 		let tocEntries = [];
 		try {
 			if (navHref) {
@@ -516,14 +499,14 @@ let chapterProgress = $derived.by(() => {
 				return;
 			}
 
-			pdfDoc = null; // nema PDF dokumenta, sve stranice su već spremne u kešu
+			pdfDoc = null;
 			totalPages = pages.length;
 			currentFileName = file.name;
 			resetDocumentState();
 
 			pagesWordsCache = pages;
-			toc = tocEntries; // poslije resetDocumentState(), koji ga briše
-			searchReady = true; // pretraga radi odmah, nema pozadinske ekstrakcije
+			toc = tocEntries;
+			searchReady = true;
 			totalWordsInDoc = pages.reduce((sum, p) => sum + p.length, 0);
 
 			let targetPage = 1;
@@ -581,13 +564,13 @@ let chapterProgress = $derived.by(() => {
 			startIndex = null;
 			endIndex = null;
 
-			// Auto-save pozicije pri svakom okretanju stranice
 			savePositionQuietly();
 		} catch (e) {
 			console.error('Greška pri renderovanju stranice:', e);
 			Swal.fire('Greška', 'Došlo je do problema pri čitanju ove stranice.', 'error');
 		}
 	}
+
 	// --- Race ---
 	let raceActive = $state(false);
 	let raceStats = $state([]);
@@ -604,11 +587,14 @@ let chapterProgress = $derived.by(() => {
 		raceLastTime = Date.now();
 		isPaused = false;
 
-		// Automatski skroluj na vrh teksta da ne moraš ručno da tražiš početak
 		document.getElementById('reader-content-wrap')?.scrollIntoView({ behavior: 'smooth' });
 	}
 
 	function stopRace() {
+		if (paceActive) {
+			stopPacer();
+			return;
+		}
 		if (raceActive && totalPages === 1 && raceStats.length === 0) {
 			recordPageIfRacing();
 		}
@@ -616,7 +602,6 @@ let chapterProgress = $derived.by(() => {
 		isPaused = false;
 		if (raceStats.length === 0) {
 			Swal.fire('Race završen', 'Nije zabilježena nijedna završena stranica.', 'info');
-			return;
 		}
 	}
 
@@ -658,7 +643,6 @@ let chapterProgress = $derived.by(() => {
 	}
 
 	// --- Pacer ---
-
 	let paceActive = $state(false);
 	let paceIndex = $state(0);
 	let paceIntervalId = null;
@@ -697,8 +681,8 @@ let chapterProgress = $derived.by(() => {
 		const rect = el.getBoundingClientRect();
 		const viewH = window.innerHeight || document.documentElement.clientHeight;
 
-		const topMargin = 80; // gdje na ekranu završi red koji se čita (px od vrha)
-		const bottomMargin = 60; // zona pri dnu, iznad progres trake, u kojoj se okida skrol
+		const topMargin = 80;
+		const bottomMargin = 60;
 
 		if (rect.bottom > viewH - bottomMargin || rect.top < 0) {
 			window.scrollTo({
@@ -748,12 +732,8 @@ let chapterProgress = $derived.by(() => {
 			return;
 		}
 
-		// Čuvanje WPM-a (ako koristiš ovu funkciju negdje)
-		if (typeof saveSetting === 'function') {
-			saveSetting('pace_wpm', paceWpm.value);
-		}
+		saveSetting('pace_wpm', paceWpm.value);
 
-		// Pacer PALI I RACE u isto vrijeme, po našem dogovoru!
 		paceActive = true;
 		raceActive = true;
 		raceStats = [];
@@ -764,7 +744,6 @@ let chapterProgress = $derived.by(() => {
 		isPaused = false;
 		startPaceIntervalInternal();
 
-		// Automatski skroluj na vrh teksta i za pacer
 		document.getElementById('reader-content-wrap')?.scrollIntoView({ behavior: 'smooth' });
 	}
 
@@ -779,8 +758,6 @@ let chapterProgress = $derived.by(() => {
 		}
 		paceActive = false;
 		paceIndex = 0;
-
-		// Gašenje pacera gasi i race
 		raceActive = false;
 		isPaused = false;
 	}
@@ -790,12 +767,9 @@ let chapterProgress = $derived.by(() => {
 	let racePausedAt = 0;
 
 	function pauseSession() {
-		if (isPaused) return;
-		if (!raceActive && !paceActive) return;
+		if (isPaused || (!raceActive && !paceActive)) return;
 		isPaused = true;
-		if (raceActive) {
-			racePausedAt = Date.now();
-		}
+		if (raceActive) racePausedAt = Date.now();
 		if (paceActive && paceIntervalId !== null) {
 			clearInterval(paceIntervalId);
 			paceIntervalId = null;
@@ -809,10 +783,7 @@ let chapterProgress = $derived.by(() => {
 	function resumeSession() {
 		if (!isPaused) return;
 		isPaused = false;
-		if (raceActive) {
-			const pausedMs = Date.now() - racePausedAt;
-			raceLastTime += pausedMs;
-		}
+		if (raceActive) raceLastTime += Date.now() - racePausedAt;
 		if (paceActive && paceIndex < paceTotalChunks()) {
 			startPaceIntervalInternal();
 		}
@@ -856,8 +827,7 @@ let chapterProgress = $derived.by(() => {
 			Swal.fire('Info', 'Unesi ispravan broj stranice.', 'info');
 			return;
 		}
-		if (target < 1) target = 1;
-		if (target > totalPages) target = totalPages;
+		target = Math.max(1, Math.min(totalPages, target));
 
 		if (isPaused) {
 			Swal.fire('Info', 'Klikni "Nastavi" prije skoka na drugu stranicu.', 'info');
@@ -917,37 +887,30 @@ let chapterProgress = $derived.by(() => {
 		searchResults = results;
 	}
 
-	// Live search: pretražuje dok kucaš (mala pauza da ne radi na svako slovo)
 	$effect(() => {
 		const q = searchQuery;
 		const ready = searchReady;
-
 		if (!ready || q.trim().length < 2) {
 			searchResults = [];
 			return;
 		}
-
 		searchTimeoutId = setTimeout(runSearch, 250);
 		return () => clearTimeout(searchTimeoutId);
 	});
 
 	async function goToResult(r) {
 		const { page, wordIndex } = r;
-
-		// zatvori search: očisti upit i rezultate, pa idi na mjesto u knjizi
 		searchQuery = '';
 		searchResults = [];
-
 		await renderPdfPage(page);
 		posIndex = wordIndex;
 		scrollToReaderTop();
 	}
 
 	// --- Sadržaj (TOC) ---
-	let toc = $state([]); // [{ title, page, level }]
+	let toc = $state([]);
 	let tocOpen = $state(false);
 
-	// indeks poglavlja u kojem se trenutno nalaziš (za isticanje u listi)
 	let currentTocIndex = $derived.by(() => {
 		let idx = -1;
 		for (let i = 0; i < toc.length; i++) {
@@ -959,10 +922,9 @@ let chapterProgress = $derived.by(() => {
 	function goToToc(t) {
 		tocOpen = false;
 		goToPageInput = t.page;
-		goToPage(); // već rješava pauzu, Race, Pacer i skrol
+		goToPage();
 	}
 
-	// PDF: bookmarki iz dokumenta (ako ih ima)
 	async function loadPdfToc() {
 		const doc = pdfDoc;
 		if (!doc) return;
@@ -981,15 +943,13 @@ let chapterProgress = $derived.by(() => {
 								typeof dest[0] === 'number' ? dest[0] : await doc.getPageIndex(dest[0]);
 							result.push({ title: it.title.trim(), page: idx + 1, level });
 						}
-					} catch (e) {
-						// preskoči stavku sa neispravnim odredištem
-					}
+					} catch {}
 					if (it.items && it.items.length) await walk(it.items, level + 1);
 				}
 			}
 
 			await walk(outline, 0);
-			if (pdfDoc === doc) toc = result; // ako je u međuvremenu učitan drugi fajl, ne diraj
+			if (pdfDoc === doc) toc = result;
 		} catch (e) {
 			console.error('Greška pri čitanju sadržaja PDF-a:', e);
 		}
@@ -1002,11 +962,9 @@ let chapterProgress = $derived.by(() => {
 		if (!file) return;
 
 		const ext = file.name.split('.').pop().toLowerCase();
-		if (ext === 'pdf') {
-			loadPdfFile(file);
-		} else if (ext === 'epub' || ext === 'txt') {
-			loadTextFile(file);
-		} else {
+		if (ext === 'pdf') loadPdfFile(file);
+		else if (ext === 'epub' || ext === 'txt') loadTextFile(file);
+		else {
 			Swal.fire({
 				title: 'Nepodržan format',
 				text: 'Podržani formati su PDF, EPUB i TXT.',
@@ -1017,7 +975,6 @@ let chapterProgress = $derived.by(() => {
 	}
 
 	let wordCountLabel = $derived('Riječi na stranici: ' + words.length);
-
 	let pastedWordCount = $derived(splitToWords(pastedText).length);
 	let selectedWordCount = $state(0);
 
@@ -1078,15 +1035,10 @@ let chapterProgress = $derived.by(() => {
 		const ta = event.target;
 		const start = ta.selectionStart;
 		const end = ta.selectionEnd;
-		if (end > start) {
-			const selected = ta.value.substring(start, end);
-			selectedWordCount = splitToWords(selected).length;
-		} else {
-			selectedWordCount = 0;
-		}
+		selectedWordCount = end > start ? splitToWords(ta.value.substring(start, end)).length : 0;
 	}
 
-	// --- Bočne zone za tablet: tap = stranica, vertikalni swipe = scroll na aktivni marker/tekst ---
+	// --- Bočne zone za tablet ---
 	const SIDE_SWIPE_THRESHOLD = 35;
 
 	let sidePointerId = null;
@@ -1102,9 +1054,8 @@ let chapterProgress = $derived.by(() => {
 
 		const wordEls = [...wrap.querySelectorAll('.word')];
 		const viewH = window.innerHeight || document.documentElement.clientHeight;
-		const topMargin = 80; // koliko mjesta ostaje ispod vrha ekrana
+		const topMargin = 80;
 
-		// Ako ima aktivan pacer i korisnik baš vuče nadole, prati pacer; inače NE zapinji za pos-mark/start-mark
 		if (paceActive && direction > 0) {
 			const paceEl = document.querySelector('.pace-mark');
 			if (paceEl) {
@@ -1125,37 +1076,28 @@ let chapterProgress = $derived.by(() => {
 		}
 
 		if (direction > 0) {
-			// Prva riječ koja je ispod donje ivice ekrana (sa malim preklopom)
 			const cutoff = viewH - 40;
-			let nextIdx = wordEls.findIndex((el) => el.getBoundingClientRect().top >= cutoff);
-
+			const nextIdx = wordEls.findIndex((el) => el.getBoundingClientRect().top >= cutoff);
 			if (nextIdx === -1) {
-				// Ako je skoro kraj stranice, skroluj do dna
 				window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
 				return;
 			}
-
 			const targetEl = wordEls[nextIdx];
 			const targetTop = Math.max(0, window.scrollY + targetEl.getBoundingClientRect().top - topMargin);
 			window.scrollTo({ top: targetTop, behavior: 'smooth' });
 			highlightNextWord(nextIdx);
 		} else {
-			// Swipe nagore: nađi prvu riječ iznad vrha ekrana i poravnaj je ka vrhu
 			let prevIdx = -1;
 			for (let i = wordEls.length - 1; i >= 0; i--) {
-				const top = wordEls[i].getBoundingClientRect().top;
-				if (top < topMargin - 12) {
+				if (wordEls[i].getBoundingClientRect().top < topMargin - 12) {
 					prevIdx = i;
 					break;
 				}
 			}
-
 			if (prevIdx === -1) {
 				window.scrollTo({ top: 0, behavior: 'smooth' });
 				return;
 			}
-
-			// Vrati se za jedan "ekran" unazad od te riječi
 			const approxPerScreen = Math.max(12, Math.round(words.length * 0.25));
 			const anchorIdx = Math.max(0, prevIdx - approxPerScreen);
 			const targetEl = wordEls[anchorIdx];
@@ -1194,9 +1136,7 @@ let chapterProgress = $derived.by(() => {
 		sideSwiped = false;
 		sideAction = null;
 
-		if (shouldTap && action) {
-			action();
-		}
+		if (shouldTap && action) action();
 	}
 
 	function onSidePointerCancel(e) {
@@ -1206,7 +1146,6 @@ let chapterProgress = $derived.by(() => {
 		sideAction = null;
 	}
 
-	// Funkcija koja se okida na tap/klik po PDF kontejneru
 	function handlePdfTap() {
 		if (!paceActive && !raceActive) return;
 		if (isPaused) resumeSession();
@@ -1214,12 +1153,10 @@ let chapterProgress = $derived.by(() => {
 	}
 </script>
 
-<!-- Oznaka pauze (fixed, ne smeta tapu na čitač) -->
 {#if isPaused}
 	<div class="paused-badge">⏸ PAUZIRANO</div>
 {/if}
 
-<!-- Progres na dnu -->
 {#if currentFileName}
 	<div class="progress-bottom">
 		<div class="progress-fill" style="width: {progressPercent}%"></div>
@@ -1232,12 +1169,11 @@ let chapterProgress = $derived.by(() => {
 	</div>
 {/if}
 
-<div class="container-fluid" style="padding-bottom: 40px;">
+<div class="container-fluid" style="padding-bottom: 60px;">
 	<!-- 1. TOOLBAR -->
 	<div class="card mb-3 w-100 shadow-lg">
 		<div class="card-body py-2">
 			<div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-				<!-- Fajl input i Zatvori PDF (grupisano da stoji logično) -->
 				<div class="d-flex align-items-center flex-grow-1 gap-2" style="min-width: 250px;">
 					<input
 						type="file"
@@ -1256,39 +1192,30 @@ let chapterProgress = $derived.by(() => {
 					{/if}
 				</div>
 
-				<!-- Kontrole za Font, Širinu i Margine -->
 				<div class="d-flex flex-wrap align-items-center gap-3">
-					<div class="toolbar-group d-flex align-items-center gap-2">
-						<div class="form-check form-switch mb-0">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								role="switch"
-								id="marginLinesToggle"
-								checked={marginLinesEnabled}
-								onchange={toggleMarginLines}
-							/>
-							<label class="form-check-label small" for="marginLinesToggle">Margine</label>
-						</div>
+					<div class="form-check form-switch mb-0">
+						<input
+							class="form-check-input"
+							type="checkbox"
+							role="switch"
+							id="marginLinesToggle"
+							checked={marginLinesEnabled}
+							onchange={toggleMarginLines}
+						/>
+						<label class="form-check-label small" for="marginLinesToggle">Margine</label>
 					</div>
-					<div class="toolbar-group d-flex align-items-center gap-2">
-						<div class="form-check form-switch mb-0">
-							<input
-								class="form-check-input"
-								type="checkbox"
-								role="switch"
-								id="marginClipToggle"
-								checked={marginClipEnabled}
-								onchange={toggleMarginClip}
-								disabled={!marginLinesEnabled}
-							/>
-							<label class="form-check-label small" for="marginClipToggle">Odsijeci</label>
-						</div>
+					<div class="form-check form-switch mb-0">
+						<input
+							class="form-check-input"
+							type="checkbox"
+							role="switch"
+							id="marginClipToggle"
+							checked={marginClipEnabled}
+							onchange={toggleMarginClip}
+							disabled={!marginLinesEnabled}
+						/>
+						<label class="form-check-label small" for="marginClipToggle">Odsijeci</label>
 					</div>
-
-					<!-- Margin Lijeva  -->
-
-					<!-- Kraj margine širine -->
 				</div>
 			</div>
 		</div>
@@ -1430,7 +1357,7 @@ let chapterProgress = $derived.by(() => {
 			</div>
 		{/if}
 
-		<!-- JEDINSTVENA PAUZA/NASTAVI - pauzira i Race i Pacer zajedno -->
+		<!-- JEDINSTVENA PAUZA/NASTAVI -->
 		{#if raceActive || paceActive}
 			<div class="d-flex justify-content-center mb-2">
 				{#if isPaused}
@@ -1449,12 +1376,16 @@ let chapterProgress = $derived.by(() => {
 		<div class="card mb-3">
 			<div class="card-body py-2 text-center">
 				{#if !raceActive}
-					<button class="btn btn-warning btn-sm" type="button" onclick={startRace}
-						>🏁 Start Race</button
-					>
+					<div class="d-flex justify-content-center gap-2 flex-wrap">
+						<button class="btn btn-warning btn-sm" type="button" onclick={startRace}
+							>🏁 Start Race</button
+						>
+						<button class="btn btn-outline-primary btn-sm" type="button" onclick={startPacer}
+							>🎯 Pacer + 🏁 Race</button
+						>
+					</div>
 				{:else}
-					<button class="btn btn-danger btn-sm" type="button" onclick={stopRace}>⏹ Stop Race</button
-					>
+					<button class="btn btn-danger btn-sm" type="button" onclick={stopRace}>⏹ Stop Race</button>
 				{/if}
 
 				{#if raceStats.length > 0}
@@ -1496,38 +1427,52 @@ let chapterProgress = $derived.by(() => {
 				{#if !paceActive}
 					<div class="d-flex justify-content-center align-items-center gap-2 flex-wrap">
 						<div class="input-group input-group-sm" style="width: auto;">
-						<!-- WPM -->
-						<span class="input-group-text"><strong>WPM</strong></span>
+							<span class="input-group-text"><strong>WPM</strong></span>
 							<div class="btn-group btn-group-sm" role="group">
-						<button class="btn btn-outline-success" type="button" onclick={() => (paceWpm.value = Math.max(50, paceWpm.value - 10))}
-							>A-</button
-						>
-						<span class="btn btn-light disabled px-2">{paceWpm.value}</span>
-						<button class="btn btn-outline-success" type="button" onclick={() => (paceWpm.value = Math.min(2000, paceWpm.value + 10))}
-							>A+</button
-						>
-						<button class="btn btn-outline-success" type="button" onclick={paceWpm.value=300}>Reset</button>
-					</div>
+								<button
+									class="btn btn-outline-success"
+									type="button"
+									onclick={() => (paceWpm.value = Math.max(50, paceWpm.value - 10))}>A-</button
+								>
+								<span class="btn btn-light disabled px-2">{paceWpm.value}</span>
+								<button
+									class="btn btn-outline-success"
+									type="button"
+									onclick={() => (paceWpm.value = Math.min(2000, paceWpm.value + 10))}>A+</button
+								>
+								<button
+									class="btn btn-outline-success"
+									type="button"
+									onclick={() => (paceWpm.value = 300)}>Reset</button
+								>
+							</div>
 						</div>
+
 						<div class="input-group input-group-sm" style="width: auto;">
-
-							<!-- Chunks -->
 							<span class="input-group-text"><strong>Chunks</strong></span>
-
 							<div class="btn-group btn-group-sm" role="group">
-						<button class="btn btn-outline-dark" type="button" onclick={() => (podesavanja.paceChunkSize = Math.max(1, podesavanja.paceChunkSize - 1))}
-							>A-</button
-						>
-						<span class="btn btn-light disabled px-2">{podesavanja.paceChunkSize}</span>
-						<button class="btn btn-outline-dark" type="button" onclick={() => (podesavanja.paceChunkSize = Math.min(20, podesavanja.paceChunkSize + 1))}
-							>A+</button
-						>
-						<button class="btn btn-outline-dark" type="button" onclick={podesavanja.paceChunkSize=2}>Reset</button>
-					</div>
-
+								<button
+									class="btn btn-outline-dark"
+									type="button"
+									onclick={() =>
+										(podesavanja.paceChunkSize = Math.max(1, podesavanja.paceChunkSize - 1))}
+									>A-</button
+								>
+								<span class="btn btn-light disabled px-2">{podesavanja.paceChunkSize}</span>
+								<button
+									class="btn btn-outline-dark"
+									type="button"
+									onclick={() =>
+										(podesavanja.paceChunkSize = Math.min(20, podesavanja.paceChunkSize + 1))}
+									>A+</button
+								>
+								<button
+									class="btn btn-outline-dark"
+									type="button"
+									onclick={() => (podesavanja.paceChunkSize = 2)}>Reset</button
+								>
+							</div>
 						</div>
-
-						<!-- BOLD SWITCH -->
 
 						<div class="btn-group" role="group">
 							<input
@@ -1541,9 +1486,6 @@ let chapterProgress = $derived.by(() => {
 							<label class="btn btn-outline-success fw-bold" for="btnBoldToggle"> B </label>
 						</div>
 
-						<button class="btn btn-outline-primary btn-sm" type="button" onclick={startPacer}
-							>🎯 Pacer + 🏁 Race</button
-						>
 						<div class="form-check form-switch">
 							<input
 								class="form-check-input"
@@ -1590,7 +1532,7 @@ let chapterProgress = $derived.by(() => {
 			class="reader-content-wrap shadow-lg"
 			id="reader-content-wrap"
 			onclick={handlePdfTap}
-			style="flex: 0 0 {podesavanja.readerWidthPercent}%; max-width: {podesavanja.readerWidthPercent}%; clip-path: {marginLinesEnabled &&
+			style="--pace-mark-color: {podesavanja.pacerColor || '#ffa8a8'}; flex: 0 0 {podesavanja.readerWidthPercent}%; max-width: {podesavanja.readerWidthPercent}%; clip-path: {marginLinesEnabled &&
 			marginClipEnabled
 				? `inset(0 ${podesavanja.marginRight}% 0 ${podesavanja.marginLeft}%)`
 				: 'none'};"
@@ -1598,25 +1540,25 @@ let chapterProgress = $derived.by(() => {
 			{#if marginLinesEnabled}
 				<div
 					class="margin-line"
-					style=" left: {podesavanja.marginLeft}%;background:{podesavanja.marginBoja};width:{podesavanja.marginDebljina}px;"
+					style="left: {podesavanja.marginLeft}%; background: {podesavanja.marginBoja}; width: {podesavanja.marginDebljina}px;"
 				></div>
 				<div
 					class="margin-line"
-					style=" right: {podesavanja.marginRight}%;background:{podesavanja.marginBoja};width:{podesavanja.marginDebljina}px;"
+					style="right: {podesavanja.marginRight}%; background: {podesavanja.marginBoja}; width: {podesavanja.marginDebljina}px;"
 				></div>
 			{/if}
 
 			{#if currentFileName}
 				<div
 					bind:this={readerContentEl}
-					class="reader-content border rounded p-3 mb-3 border border-3 border-info"
-					style="font-size: {podesavanja.fontSize}px;background-color:{podesavanja.readerBack} !important;font-Family:{podesavanja.fontFamily};font-weight: {podesavanja.bold
+					class="reader-content rounded p-3 mb-3 border border-3 border-info"
+					style="font-size: {podesavanja.fontSize}px; background-color: {podesavanja.readerBack} !important; font-family: {podesavanja.fontFamily}; font-weight: {podesavanja.bold
 						? 'bold'
-						: 'normal'}; line-height:{podesavanja.lineSpacing}"
+						: 'normal'}; line-height: {podesavanja.lineSpacing}"
 				>
 					{#each words as word, i}
 						<span
-						class:swipe-next-mark={swipeAnchorIndex === i}
+							class:swipe-next-mark={swipeAnchorIndex === i}
 							class="word"
 							class:pos-mark={posIndex === i}
 							class:start-mark={startIndex === i}
@@ -1663,9 +1605,7 @@ let chapterProgress = $derived.by(() => {
 				>
 			</div>
 		</div>
-	{/if}
 
-	{#if currentFileName}
 		<div class="card mb-3">
 			<div class="card-body py-2">
 				<div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
@@ -1838,8 +1778,7 @@ let chapterProgress = $derived.by(() => {
 		background: #495057;
 		z-index: 2500;
 		pointer-events: none;
-		padding-bottom: 0.2rem;
-		padding-top: 0.2rem;
+		padding-block: 0.2rem;
 	}
 
 	.progress-fill {
@@ -1854,11 +1793,38 @@ let chapterProgress = $derived.by(() => {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 45px; /* prostor između progresa i chaptera */
-		font-size: 22px;
+		gap: clamp(16px, 4vw, 48px);
+		padding-inline: clamp(12px, 4vw, 64px) 12px;
+		font-size: clamp(16px, 1.8vw, 22px);
 		font-weight: bold;
 		color: #f7f300;
 		text-shadow: 0 0 5px rgba(0, 0, 0, 0.8);
+		white-space: nowrap;
+		overflow: hidden;
+	}
+
+	.progress-main {
+		flex: 0 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.progress-chapter {
+		flex: 0 0 auto;
+		color: #fff;
+		font-size: clamp(16px, 1.8vw, 22px);
+		font-weight: bolder;
+		padding-left: clamp(8px, 1.5vw, 18px);
+		border-left: 1px solid rgba(255, 255, 255, 0.45);
+	}
+
+	@media (max-width: 600px) {
+		.progress-label {
+			justify-content: space-between;
+			padding-inline: 10px;
+			gap: 8px;
+		}
 	}
 
 	/* Sadržaj (TOC) */
@@ -1882,10 +1848,5 @@ let chapterProgress = $derived.by(() => {
 		outline: 2px solid #eb082afd;
 		background: rgba(245, 253, 13, 0.966);
 		border-radius: 3px;
-	}
-	.progress-chapter{
-		color:white;
-		font-size: 22px;
-		font-weight: bolder;
 	}
 </style>
