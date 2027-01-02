@@ -1701,7 +1701,7 @@ let markersOpen = $state(false);
 		inset: 0;
 		display: flex;
 		align-items: center;
-		justify-content: flex-start;
+		justify-content: center;
 		gap: clamp(16px, 4vw, 48px);
 		padding-inline: clamp(12px, 4vw, 64px) 12px;
 		font-size: clamp(16px, 1.8vw, 22px);
