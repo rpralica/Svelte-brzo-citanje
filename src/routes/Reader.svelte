@@ -23,8 +23,27 @@ let swipeAnchorIndex = $state(null);
 		if (swipeHighlightTimeoutId) clearTimeout(swipeHighlightTimeoutId);
 		swipeHighlightTimeoutId = setTimeout(() => {
 			swipeAnchorIndex = null;
-		}, 1800);
+		}, 3000);
 	}
+
+//Chapter progres
+
+let chapterProgress = $derived.by(() => {
+		if (!toc || toc.length === 0 || currentTocIndex < 0) return null;
+
+		const currentChapter = toc[currentTocIndex];
+		const nextChapter = toc[currentTocIndex + 1];
+
+		const startPage = Math.max(1, Number(currentChapter.page) || 1);
+		const endPage = nextChapter
+			? Math.max(startPage, (Number(nextChapter.page) || totalPages + 1) - 1)
+			: totalPages;
+
+		const chTotal = Math.max(1, endPage - startPage + 1);
+		const chCurrent = Math.min(chTotal, Math.max(1, currentPage - startPage + 1));
+
+		return { current: chCurrent, total: chTotal };
+	});
 
 	// --- Generalni localStorage helperi (zamjena za Firebase) ---
 	function saveSetting(key, value) {
@@ -1204,7 +1223,12 @@ let swipeAnchorIndex = $state(null);
 {#if currentFileName}
 	<div class="progress-bottom">
 		<div class="progress-fill" style="width: {progressPercent}%"></div>
-		<span class="progress-label">str. {currentPage} / {totalPages} · {progressPercent}%</span>
+		<div class="progress-label">
+			<span class="progress-main">Str. {currentPage} / {totalPages} · {progressPercent}%</span>
+			{#if chapterProgress}
+				<span class="progress-chapter">Ch: {chapterProgress.current}/{chapterProgress.total}</span>
+			{/if}
+		</div>
 	</div>
 {/if}
 
@@ -1810,7 +1834,7 @@ let swipeAnchorIndex = $state(null);
 		left: 0;
 		right: 0;
 		bottom: 0;
-		height: 20px;
+		height: 30px;
 		background: #495057;
 		z-index: 2500;
 		pointer-events: none;
@@ -1828,10 +1852,11 @@ let swipeAnchorIndex = $state(null);
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-size: 13px;
+		gap: 45px; /* prostor između progresa i chaptera */
+		font-size: 22px;
 		font-weight: bold;
-		color: #fff;
-		text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+		color: #f7f300;
+		text-shadow: 0 0 5px rgba(0, 0, 0, 0.8);
 	}
 
 	/* Sadržaj (TOC) */
@@ -1852,8 +1877,13 @@ let swipeAnchorIndex = $state(null);
 		background: #cfe2ff;
 	}
 	.swipe-next-mark {
-		outline: 2px solid #fdfd0dfd;
-		background: rgba(245, 253, 13, 0.22);
+		outline: 2px solid #eb082afd;
+		background: rgba(245, 253, 13, 0.966);
 		border-radius: 3px;
+	}
+	.progress-chapter{
+		color:white;
+		font-size: 22px;
+		font-weight: bolder;
 	}
 </style>
