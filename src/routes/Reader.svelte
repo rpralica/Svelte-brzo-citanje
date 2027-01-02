@@ -24,6 +24,9 @@
 		}, 3000);
 	}
 
+//Markeri
+let markersOpen = $state(false);
+
 	// Chapter progres
 	let chapterProgress = $derived.by(() => {
 		if (!toc || toc.length === 0 || currentTocIndex < 0) return null;
@@ -198,7 +201,7 @@
 		endIndex = null;
 	}
 
-	// --- Pozicija po fajlu (localStorage) ---
+	// --- Auto-save pozicije po fajlu (localStorage) ---
 	function sanitizeKey(name) {
 		return name.replace(/[.#$[\]]/g, '_');
 	}
@@ -207,73 +210,12 @@
 		return loadSetting('pdf_stranice') || {};
 	}
 
-	let previousPositionLabel = $state('');
-
 	function savePositionQuietly() {
 		if (!currentFileName) return;
 		const safeKey = sanitizeKey(currentFileName);
 		const positions = getSavedPositions();
 		positions[safeKey] = currentPage;
 		saveSetting('pdf_stranice', positions);
-	}
-
-	async function savePosition() {
-		if (!currentFileName) {
-			Swal.fire('Greška', 'Prvo učitaj fajl.', 'warning');
-			return;
-		}
-
-		const safeKey = sanitizeKey(currentFileName);
-		const positions = getSavedPositions();
-		const existing = positions[safeKey] !== undefined ? positions[safeKey] : null;
-
-		const existingText =
-			existing === null
-				? 'Nema prethodno sačuvane pozicije.'
-				: 'Prethodno sačuvana stranica: ' + existing;
-
-		const result = await Swal.fire({
-			title: 'Sačuvati poziciju?',
-			text: existingText + ' Da li sigurno želiš sačuvati novu poziciju?',
-			icon: 'question',
-			showCancelButton: true,
-			confirmButtonText: 'Da, sačuvaj',
-			cancelButtonText: 'Otkaži'
-		});
-
-		if (result.isConfirmed) {
-			if (existing !== null) {
-				previousPositionLabel = 'Prethodna pozicija: stranica ' + existing;
-			}
-
-			positions[safeKey] = currentPage;
-			saveSetting('pdf_stranice', positions);
-
-			Swal.fire({
-				title: 'Sačuvano!',
-				icon: 'success',
-				timer: 1200,
-				showConfirmButton: false
-			});
-		}
-	}
-
-	async function goToSavedPosition() {
-		if (!currentFileName) {
-			Swal.fire('Greška', 'Prvo učitaj fajl.', 'warning');
-			return;
-		}
-
-		const safeKey = sanitizeKey(currentFileName);
-		const positions = getSavedPositions();
-
-		if (positions[safeKey] === undefined) {
-			Swal.fire('Info', 'Nema sačuvane pozicije za ovaj fajl.', 'info');
-			return;
-		}
-
-		await renderPdfPage(parseInt(positions[safeKey], 10));
-		infoMessage = '';
 	}
 
 	function resetDocumentState() {
@@ -329,7 +271,6 @@
 			}
 
 			await renderPdfPage(targetPage);
-
 			loadPdfToc();
 
 			preparingSearch = true;
@@ -1304,20 +1245,6 @@
 		</div>
 
 		<div class="d-flex justify-content-center align-items-center gap-2 mb-2 flex-wrap">
-			<div class="btn-group">
-				<button
-					class="btn btn-outline-primary"
-					type="button"
-					onclick={pdfPrev}
-					disabled={currentPage <= 1}>« Prethodna</button
-				>
-				<button
-					class="btn btn-outline-primary"
-					type="button"
-					onclick={pdfNext}
-					disabled={currentPage >= totalPages}>Sljedeća »</button
-				>
-			</div>
 			<div class="input-group input-group-sm" style="width: auto;">
 				<span class="input-group-text">Idi na str.</span>
 				<input
@@ -1589,58 +1516,40 @@
 	</div>
 
 	{#if currentFileName}
-		<div class="d-flex justify-content-center mb-3">
-			<div class="btn-group">
-				<button
-					class="btn btn-outline-primary"
-					type="button"
-					onclick={pdfPrev}
-					disabled={currentPage <= 1}>« Prethodna</button
-				>
-				<button
-					class="btn btn-outline-primary"
-					type="button"
-					onclick={pdfNext}
-					disabled={currentPage >= totalPages}>Sljedeća »</button
-				>
-			</div>
-		</div>
+	<div class="mb-3 text-center">
+		<button
+			class="btn btn-outline-secondary btn-sm"
+			type="button"
+			onclick={() => (markersOpen = !markersOpen)}
+		>
+			{markersOpen ? '▾ Sakrij markere' : '▸ Markeri'}
+			{#if markerWordCount > 0}
+				<span class="badge bg-success ms-1">{markerWordCount}</span>
+			{/if}
+		</button>
 
-		<div class="card mb-3">
-			<div class="card-body py-2">
-				<div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
-					<button class="btn btn-secondary btn-sm" type="button" onclick={savePosition}
-						>Sačuvaj poziciju</button
-					>
-					<button class="btn btn-secondary btn-sm" type="button" onclick={goToSavedPosition}
-						>Idi na sačuvanu poziciju</button
-					>
-					{#if previousPositionLabel}
-						<span class="info ms-2">{previousPositionLabel}</span>
-					{/if}
+		{#if markersOpen}
+			<div class="card mt-2">
+				<div class="card-body py-2">
+					<div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
+						<button class="btn btn-outline-success btn-sm" type="button" onclick={setMarkerStart}
+							>Marker Početak</button
+						>
+						<button class="btn btn-outline-danger btn-sm" type="button" onclick={setMarkerEnd}
+							>Marker Kraj</button
+						>
+						<button class="btn btn-outline-secondary btn-sm" type="button" onclick={clearMarkers}
+							>Obriši markere</button
+						>
+						{#if markerWordCount > 0}
+							<span class="badge bg-success fs-6 ms-2">Pročitano: {markerWordCount} riječi</span>
+						{/if}
+					</div>
 				</div>
 			</div>
-		</div>
-
-		<div class="card mb-3">
-			<div class="card-body py-2">
-				<div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
-					<button class="btn btn-outline-success btn-sm" type="button" onclick={setMarkerStart}
-						>Marker Početak</button
-					>
-					<button class="btn btn-outline-danger btn-sm" type="button" onclick={setMarkerEnd}
-						>Marker Kraj</button
-					>
-					<button class="btn btn-outline-secondary btn-sm" type="button" onclick={clearMarkers}
-						>Obriši markere</button
-					>
-					{#if markerWordCount > 0}
-						<span class="info ms-2">Pročitano: {markerWordCount} riječi</span>
-					{/if}
-				</div>
-			</div>
-		</div>
-	{/if}
+		{/if}
+	</div>
+{/if}
 </div>
 
 <style>
@@ -1792,7 +1701,7 @@
 		inset: 0;
 		display: flex;
 		align-items: center;
-		justify-content: center;
+		justify-content: flex-start;
 		gap: clamp(16px, 4vw, 48px);
 		padding-inline: clamp(12px, 4vw, 64px) 12px;
 		font-size: clamp(16px, 1.8vw, 22px);
