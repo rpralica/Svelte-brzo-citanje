@@ -1834,7 +1834,7 @@ let chapterProgress = $derived.by(() => {
 		left: 0;
 		right: 0;
 		bottom: 0;
-		height: 30px;
+		height: 40px;
 		background: #495057;
 		z-index: 2500;
 		pointer-events: none;
